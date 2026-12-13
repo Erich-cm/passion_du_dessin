@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'course_details_page.dart'; // <-- L'IMPORT EST ICI
 
 class CoursesPage extends StatelessWidget {
   const CoursesPage({super.key});
@@ -15,7 +16,7 @@ class CoursesPage extends StatelessWidget {
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF005A9C), // Notre bleu
+              color: Color(0xFF005A9C), 
             ),
           ),
           const SizedBox(height: 8),
@@ -24,43 +25,56 @@ class CoursesPage extends StatelessWidget {
             style: TextStyle(fontSize: 14, color: Colors.grey),
           ),
           const SizedBox(height: 20),
-
-          // Liste des cours techniques
           _buildCourseCard(
-            context, // On passe le contexte ici
+            context,
             title: 'AutoCAD Mécanique',
             subtitle: 'Dessin technique et cotation',
+            level: 'Débutant',
+            levelColor: Colors.green,
             icon: Icons.precision_manufacturing, 
-            color: const Color(0xFFFF6B00), // Orange
+            color: const Color(0xFFFF6B00), 
           ),
           const SizedBox(height: 15),
-          
           _buildCourseCard(
             context,
             title: 'Lecture de Plans',
             subtitle: 'Comprendre les schémas industriels',
+            level: 'Intermédiaire',
+            levelColor: Colors.orange,
             icon: Icons.description_outlined, 
             color: Colors.blueAccent,
           ),
           const SizedBox(height: 15),
-
           _buildCourseCard(
             context,
             title: 'Conception Mécanique (CAO)',
             subtitle: 'Modélisation de pièces et assemblages',
+            level: 'Pro',
+            levelColor: Colors.redAccent,
             icon: Icons.settings, 
             color: Colors.teal, 
+          ),
+          const SizedBox(height: 15),
+          _buildCourseCard(
+            context,
+            title: 'SolidWorks - CAO',
+            subtitle: 'Conception de pièces et assemblages 3D',
+            level: 'Intermédiaire',
+            levelColor: Colors.orange,
+            icon: Icons.view_in_ar, 
+            color: Colors.deepPurple, 
           ),
         ],
       ),
     );
   }
 
-  // La fonction qui crée les cartes (on ajoute BuildContext ici)
   Widget _buildCourseCard(
     BuildContext context, {
     required String title,
     required String subtitle,
+    required String level,
+    required Color levelColor,
     required IconData icon,
     required Color color,
   }) {
@@ -69,8 +83,12 @@ class CoursesPage extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       child: InkWell(
         onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Ouverture du cours : $title')),
+          // ACTION AU CLIC : Ouvre la page de détails
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CourseDetailsPage(courseTitle: title),
+            ),
           );
         },
         borderRadius: BorderRadius.circular(15),
@@ -101,7 +119,24 @@ class CoursesPage extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: const TextStyle(color: Colors.grey),
+                      style: const TextStyle(color: Colors.grey, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: levelColor.withOpacity(0.1),
+                        border: Border.all(color: levelColor, width: 1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        level,
+                        style: TextStyle(
+                          color: levelColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ],
                 ),
