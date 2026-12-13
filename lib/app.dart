@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'navigation/navigation_page.dart';
+import 'screens/auth/login_page.dart'; // On importe la page de Login
 
 class PassionDuDessinApp extends StatelessWidget {
   const PassionDuDessinApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Les couleurs de Passion du Dessin
     const Color bleuPassion = Color(0xFF005A9C);
     const Color orangePassion = Color(0xFFFF6B00);
 
@@ -14,7 +13,6 @@ class PassionDuDessinApp extends StatelessWidget {
       title: 'Passion du Dessin',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // On définit le bleu comme couleur principale
         colorScheme: ColorScheme.fromSeed(
           seedColor: bleuPassion,
           primary: bleuPassion,
@@ -22,7 +20,7 @@ class PassionDuDessinApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const NavigationPage(),
+      home: const LoginPage(), // C'est ici qu'on met le Login !
     );
   }
 }
