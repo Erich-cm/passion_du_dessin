@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart'; // Pour ouvrir les liens
+import 'video_player_page.dart'; // Pour le lecteur vidéo
 
 class CourseDetailsPage extends StatelessWidget {
   final String courseTitle;
@@ -18,10 +20,9 @@ class CourseDetailsPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- SECTION DÉBUTANT ---
             _buildLevelHeader('Niveau 1 : Débutant', Colors.green),
             _buildLessonTile(
-              context, // <-- On passe le context ici
+              context,
               title: '1. Introduction et interface',
               type: 'video',
               icon: Icons.play_circle_fill,
@@ -42,8 +43,6 @@ class CourseDetailsPage extends StatelessWidget {
               color: Colors.redAccent,
             ),
             const SizedBox(height: 30),
-
-            // --- SECTION INTERMÉDIAIRE ---
             _buildLevelHeader('Niveau 2 : Intermédiaire', Colors.orange),
             _buildLessonTile(
               context,
@@ -67,8 +66,6 @@ class CourseDetailsPage extends StatelessWidget {
               color: Colors.redAccent,
             ),
             const SizedBox(height: 30),
-
-            // --- SECTION PRO ---
             _buildLevelHeader('Niveau 3 : Pro', Colors.redAccent),
             _buildLessonTile(
               context,
@@ -98,7 +95,6 @@ class CourseDetailsPage extends StatelessWidget {
     );
   }
 
-  // Widget pour créer les titres de sections
   Widget _buildLevelHeader(String title, Color color) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
@@ -126,9 +122,9 @@ class CourseDetailsPage extends StatelessWidget {
     );
   }
 
-  // Widget pour les leçons (Mise à jour avec BuildContext)
+  // La fonction avec le onTap asynchrone
   Widget _buildLessonTile(
-    BuildContext context, { // <-- Ajout du BuildContext ici
+    BuildContext context, {
     required String title,
     required String type,
     required IconData icon,
@@ -143,10 +139,30 @@ class CourseDetailsPage extends StatelessWidget {
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(type == 'video' ? 'Vidéo' : 'Document PDF'),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Ouverture : $title')),
-          );
+        onTap: () async { // <-- Le mot "async" est important ici
+          if (type == 'video') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => VideoPlayerPage(
+                  title: title,
+                  videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+                ),
+              ),
+            );
+          } else {
+            // Ouvre le PDF dans le navigateur
+           final Uri pdfUri = Uri.parse('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf');
+            if (await canLaunchUrl(pdfUri)) {
+              await launchUrl(pdfUri, mode: LaunchMode.platformDefault);
+            } else {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Impossible d\'ouvrir le lien du PDF')),
+                );
+              }
+            }
+          }
         },
       ),
     );
