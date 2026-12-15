@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'course_details_page.dart'; // <-- L'IMPORT EST ICI
+import 'course_details_page.dart';
 
 class CoursesPage extends StatelessWidget {
   const CoursesPage({super.key});
@@ -25,18 +25,24 @@ class CoursesPage extends StatelessWidget {
             style: TextStyle(fontSize: 14, color: Colors.grey),
           ),
           const SizedBox(height: 20),
+
+          // 1. AutoCAD
           _buildCourseCard(
             context,
+            courseId: 'autocad', // On donne un ID fictif pour l'instant
             title: 'AutoCAD Mécanique',
             subtitle: 'Dessin technique et cotation',
             level: 'Débutant',
             levelColor: Colors.green,
             icon: Icons.precision_manufacturing, 
-            color: const Color(0xFFFF6B00), 
+            color: const Color(0xFFFF6B00),
           ),
           const SizedBox(height: 15),
+          
+          // 2. Lecture de Plans
           _buildCourseCard(
             context,
+            courseId: 'lecture_plans',
             title: 'Lecture de Plans',
             subtitle: 'Comprendre les schémas industriels',
             level: 'Intermédiaire',
@@ -45,8 +51,11 @@ class CoursesPage extends StatelessWidget {
             color: Colors.blueAccent,
           ),
           const SizedBox(height: 15),
+
+          // 3. Conception Mécanique
           _buildCourseCard(
             context,
+            courseId: 'cao',
             title: 'Conception Mécanique (CAO)',
             subtitle: 'Modélisation de pièces et assemblages',
             level: 'Pro',
@@ -55,8 +64,11 @@ class CoursesPage extends StatelessWidget {
             color: Colors.teal, 
           ),
           const SizedBox(height: 15),
+
+          // 4. SolidWorks
           _buildCourseCard(
             context,
+            courseId: 'solidworks',
             title: 'SolidWorks - CAO',
             subtitle: 'Conception de pièces et assemblages 3D',
             level: 'Intermédiaire',
@@ -71,6 +83,7 @@ class CoursesPage extends StatelessWidget {
 
   Widget _buildCourseCard(
     BuildContext context, {
+    required String courseId,
     required String title,
     required String subtitle,
     required String level,
@@ -83,11 +96,14 @@ class CoursesPage extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       child: InkWell(
         onTap: () {
-          // ACTION AU CLIC : Ouvre la page de détails
+          // On ouvre la page de détails en passant le titre ET l'ID
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => CourseDetailsPage(courseTitle: title),
+              builder: (_) => CourseDetailsPage(
+                courseTitle: title,
+                courseId: courseId,
+              ),
             ),
           );
         },

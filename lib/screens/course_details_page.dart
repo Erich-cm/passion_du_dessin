@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart'; // Pour ouvrir les liens
-import 'video_player_page.dart'; // Pour le lecteur vidéo
+import 'package:url_launcher/url_launcher.dart';
+import 'video_player_page.dart';
+import 'quiz_page.dart';
+import 'exercise_page.dart'; // <-- Import de la nouvelle page d'exercice
 
 class CourseDetailsPage extends StatelessWidget {
   final String courseTitle;
+  final String courseId;
 
-  const CourseDetailsPage({super.key, required this.courseTitle});
+  const CourseDetailsPage({
+    super.key,
+    required this.courseTitle,
+    required this.courseId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,74 +27,103 @@ class CourseDetailsPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ==========================================
+            // NIVEAU 1 : DÉBUTANT
+            // ==========================================
             _buildLevelHeader('Niveau 1 : Débutant', Colors.green),
+
+            _buildSubCategoryHeader('Théorie (Cours & PDF)', Icons.menu_book, Colors.green),
             _buildLessonTile(
               context,
-              title: '1. Introduction et interface',
+              title: '1. Introduction et interface AutoCAD',
               type: 'video',
-              icon: Icons.play_circle_fill,
-              color: Colors.redAccent,
             ),
             _buildLessonTile(
               context,
               title: '2. Les raccourcis clavier essentiels',
               type: 'pdf',
-              icon: Icons.picture_as_pdf,
-              color: Colors.blueAccent,
             ),
+
+            _buildSubCategoryHeader('Exercices pratiques', Icons.build, Colors.purple),
             _buildLessonTile(
               context,
-              title: '3. Exercice : Première pièce simple',
-              type: 'video',
-              icon: Icons.play_circle_fill,
-              color: Colors.redAccent,
+              title: 'Exercice 1 : Tracer une pièce simple',
+              type: 'exercise',
             ),
+
+            _buildSubCategoryHeader('Évaluation (QCM)', Icons.quiz, Colors.teal),
+            _buildLessonTile(
+              context,
+              title: 'QCM : Valider les bases',
+              type: 'quiz',
+            ),
+
             const SizedBox(height: 30),
+
+            // ==========================================
+            // NIVEAU 2 : INTERMÉDIAIRE
+            // ==========================================
             _buildLevelHeader('Niveau 2 : Intermédiaire', Colors.orange),
+
+            _buildSubCategoryHeader('Théorie (Cours & PDF)', Icons.menu_book, Colors.orange),
             _buildLessonTile(
               context,
-              title: '4. Les calques et la gestion des couleurs',
+              title: '3. Les calques et la gestion des couleurs',
               type: 'video',
-              icon: Icons.play_circle_fill,
-              color: Colors.redAccent,
             ),
             _buildLessonTile(
               context,
-              title: '5. Cotation avancée et tolérances',
+              title: '4. Cotation avancée et tolérances',
               type: 'pdf',
-              icon: Icons.picture_as_pdf,
-              color: Colors.blueAccent,
             ),
+
+            _buildSubCategoryHeader('Exercices pratiques', Icons.build, Colors.purple),
             _buildLessonTile(
               context,
-              title: '6. Exercice : Plan de mécanique complet',
-              type: 'video',
-              icon: Icons.play_circle_fill,
-              color: Colors.redAccent,
+              title: 'Exercice 2 : Plan de mécanique complet',
+              type: 'exercise',
             ),
+
+            _buildSubCategoryHeader('Évaluation (QCM)', Icons.quiz, Colors.teal),
+            _buildLessonTile(
+              context,
+              title: 'QCM : Les calques et cotations',
+              type: 'quiz',
+            ),
+
             const SizedBox(height: 30),
+
+            // ==========================================
+            // NIVEAU 3 : PRO
+            // ==========================================
             _buildLevelHeader('Niveau 3 : Pro', Colors.redAccent),
+
+            _buildSubCategoryHeader('Théorie (Cours & PDF)', Icons.menu_book, Colors.redAccent),
             _buildLessonTile(
               context,
-              title: '7. Conception d\'un assemblage complexe',
+              title: '5. Conception d\'un assemblage complexe',
               type: 'video',
-              icon: Icons.play_circle_fill,
-              color: Colors.redAccent,
             ),
             _buildLessonTile(
               context,
-              title: '8. Normes ISO et standards industriels',
+              title: '6. Normes ISO et standards industriels',
               type: 'pdf',
-              icon: Icons.picture_as_pdf,
-              color: Colors.blueAccent,
             ),
+
+            _buildSubCategoryHeader('Exercices pratiques', Icons.build, Colors.purple),
             _buildLessonTile(
               context,
-              title: '9. Projet final : Modélisation complète',
-              type: 'video',
-              icon: Icons.play_circle_fill,
-              color: Colors.redAccent,
+              title: 'Exercice final : Projet complet',
+              type: 'exercise',
             ),
+
+            _buildSubCategoryHeader('Évaluation (QCM)', Icons.quiz, Colors.teal),
+            _buildLessonTile(
+              context,
+              title: 'QCM Final : Certification',
+              type: 'quiz',
+            ),
+
             const SizedBox(height: 40),
           ],
         ),
@@ -97,22 +133,22 @@ class CourseDetailsPage extends StatelessWidget {
 
   Widget _buildLevelHeader(String title, Color color) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
+      padding: const EdgeInsets.only(bottom: 12.0, top: 10.0),
       child: Row(
         children: [
           Container(
-            width: 4,
-            height: 24,
+            width: 5,
+            height: 28,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(3),
             ),
           ),
           const SizedBox(width: 10),
           Text(
             title,
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 22,
               fontWeight: FontWeight.bold,
               color: color,
             ),
@@ -122,46 +158,112 @@ class CourseDetailsPage extends StatelessWidget {
     );
   }
 
-  // La fonction avec le onTap asynchrone
+  Widget _buildSubCategoryHeader(String title, IconData icon, Color color) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12.0, bottom: 8.0, left: 4.0),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 6),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: color.withOpacity(0.9),
+              letterSpacing: 0.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLessonTile(
     BuildContext context, {
     required String title,
     required String type,
-    required IconData icon,
-    required Color color,
   }) {
+    IconData icon;
+    Color color;
+    String subtitle;
+
+    switch (type) {
+      case 'video':
+        icon = Icons.play_circle_fill;
+        color = Colors.redAccent;
+        subtitle = 'Vidéo';
+        break;
+      case 'pdf':
+        icon = Icons.picture_as_pdf;
+        color = Colors.blueAccent;
+        subtitle = 'Document PDF';
+        break;
+      case 'exercise':
+        icon = Icons.assignment;
+        color = Colors.purple;
+        subtitle = 'Exercice pratique';
+        break;
+      case 'quiz':
+        icon = Icons.quiz;
+        color = Colors.teal;
+        subtitle = 'QCM (Quiz)';
+        break;
+      default:
+        icon = Icons.insert_drive_file;
+        color = Colors.grey;
+        subtitle = 'Fichier';
+    }
+
     return Card(
       elevation: 1,
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: ListTile(
         leading: Icon(icon, color: color, size: 30),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(type == 'video' ? 'Vidéo' : 'Document PDF'),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(subtitle),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-        onTap: () async { // <-- Le mot "async" est important ici
+        onTap: () async {
           if (type == 'video') {
             Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) => VideoPlayerPage(
                   title: title,
-                  videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+                  videoUrl:
+                      'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
                 ),
               ),
             );
-          } else {
-            // Ouvre le PDF dans le navigateur
-           final Uri pdfUri = Uri.parse('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf');
+          } else if (type == 'pdf') {
+            final Uri pdfUri = Uri.parse(
+              'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+            );
             if (await canLaunchUrl(pdfUri)) {
               await launchUrl(pdfUri, mode: LaunchMode.platformDefault);
-            } else {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Impossible d\'ouvrir le lien du PDF')),
-                );
-              }
             }
+          } else if (type == 'exercise') {
+            // OUVERTURE DE LA VRAIE PAGE D'EXERCICE
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ExercisePage(
+                  title: title,
+                  courseId: courseId,
+                ),
+              ),
+            );
+          } else if (type == 'quiz') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => QuizPage(quizTitle: title),
+              ),
+            );
           }
         },
       ),

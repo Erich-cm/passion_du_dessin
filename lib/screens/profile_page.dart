@@ -1,15 +1,21 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'auth/login_page.dart'; // <-- LE BON CHEMIN ICI
+import 'auth/login_page.dart';
+import 'validation_page.dart';
+import 'my_submissions_page.dart';
+import 'my_quiz_results_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
+  static const String teacherEmail = "erichnegou@gmail.com";
+
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final bool isTeacher = user?.email == teacherEmail;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20.0),
@@ -25,21 +31,17 @@ class ProfilePage extends StatelessWidget {
             child: const Icon(Icons.person, size: 80, color: Color(0xFF005A9C)),
           ),
           const SizedBox(height: 16),
-          
-          // On utilise un FutureBuilder pour attendre que Firestore charge le nom
           FutureBuilder<DocumentSnapshot>(
             future: FirebaseFirestore.instance.collection('users').doc(user?.uid).get(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const CircularProgressIndicator();
               }
-              
               String nomAffiche = "Utilisateur";
               if (snapshot.hasData && snapshot.data!.exists) {
                 var data = snapshot.data!.data() as Map<String, dynamic>;
                 nomAffiche = data['nom'] ?? "Utilisateur";
               }
-
               return Column(
                 children: [
                   Text(
@@ -57,12 +59,70 @@ class ProfilePage extends StatelessWidget {
               );
             },
           ),
-          
           const SizedBox(height: 40),
           const Align(
             alignment: Alignment.centerLeft,
             child: Text('Mon compte', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ),
+          const SizedBox(height: 10),
+
+          // --- Privé étudiant : ses propres résultats ---
+          Card(
+            elevation: 0,
+            color: Colors.grey[100],
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: ListTile(
+              leading: const Icon(Icons.assignment_turned_in, color: Color(0xFF005A9C)),
+              title: const Text('Mes soumissions'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MySubmissionsPage()),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            elevation: 0,
+            color: Colors.grey[100],
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: ListTile(
+              leading: const Icon(Icons.quiz, color: Color(0xFF005A9C)),
+              title: const Text('Mes résultats QCM'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MyQuizResultsPage()),
+                );
+              },
+            ),
+          ),
+
+          // --- Visible uniquement par le formateur ---
+          if (isTeacher) ...[
+            const SizedBox(height: 10),
+            Card(
+              elevation: 0,
+              color: Colors.orange[50],
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: ListTile(
+                leading: const Icon(Icons.fact_check, color: Colors.deepOrange),
+                title: const Text('Validation des exercices'),
+                subtitle: const Text('Espace formateur'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ValidationPage()),
+                  );
+                },
+              ),
+            ),
+          ],
+
           const SizedBox(height: 10),
           Card(
             elevation: 0,
@@ -75,19 +135,15 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 30),
-
-          // Bouton de déconnexion FONCTIONNEL
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () async {
-                // 1. On déconnecte de Firebase
                 await FirebaseAuth.instance.signOut();
-                // 2. On renvoie vers la page de Login (SANS le const)
                 if (context.mounted) {
                   Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (_) => const LoginPage()), // <-- const retiré ici
+                    MaterialPageRoute(builder: (_) => const LoginPage()),
                     (route) => false,
                   );
                 }
