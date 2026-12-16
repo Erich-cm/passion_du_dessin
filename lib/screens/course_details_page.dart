@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'video_player_page.dart';
 import 'quiz_page.dart';
-import 'exercise_page.dart'; // <-- Import de la nouvelle page d'exercice
+import 'exercise_page.dart';
 
 class CourseDetailsPage extends StatelessWidget {
   final String courseTitle;
@@ -14,6 +15,52 @@ class CourseDetailsPage extends StatelessWidget {
     required this.courseId,
   });
 
+  static const List<String> _levelOrder = ['Débutant', 'Intermédiaire', 'Pro'];
+
+  Color _levelColor(String niveau) {
+    switch (niveau) {
+      case 'Débutant':
+        return Colors.green;
+      case 'Intermédiaire':
+        return Colors.orange;
+      default:
+        return Colors.redAccent;
+    }
+  }
+
+  Color _categoryColor(String cat) {
+    switch (cat) {
+      case 'Theorie':
+        return Colors.blueAccent;
+      case 'Exercices':
+        return Colors.purple;
+      default:
+        return Colors.teal;
+    }
+  }
+
+  String _categoryLabel(String cat) {
+    switch (cat) {
+      case 'Theorie':
+        return 'Théorie (Cours & PDF)';
+      case 'Exercices':
+        return 'Exercices pratiques';
+      default:
+        return 'Évaluation (QCM)';
+    }
+  }
+
+  IconData _categoryIcon(String cat) {
+    switch (cat) {
+      case 'Theorie':
+        return Icons.menu_book;
+      case 'Exercices':
+        return Icons.build;
+      default:
+        return Icons.quiz;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -22,111 +69,67 @@ class CourseDetailsPage extends StatelessWidget {
         backgroundColor: const Color(0xFF005A9C),
         foregroundColor: Colors.white,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ==========================================
-            // NIVEAU 1 : DÉBUTANT
-            // ==========================================
-            _buildLevelHeader('Niveau 1 : Débutant', Colors.green),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('courses')
+            .doc(courseId)
+            .collection('lessons')
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-            _buildSubCategoryHeader('Théorie (Cours & PDF)', Icons.menu_book, Colors.green),
-            _buildLessonTile(
-              context,
-              title: '1. Introduction et interface AutoCAD',
-              type: 'video',
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24.0),
+                child: Text(
+                  'Aucune leçon pour ce cours pour le moment.\nConnectez-vous en formateur pour initialiser les leçons.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+
+          final lessons = snapshot.data!.docs
+              .map((d) => d.data() as Map<String, dynamic>)
+              .toList()
+            ..sort((a, b) => (a['ordre'] ?? 0).compareTo(b['ordre'] ?? 0));
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final level in _levelOrder) ...[
+                  if (lessons.any((l) => l['niveau'] == level)) ...[
+                    _buildLevelHeader('Niveau : $level', _levelColor(level)),
+                    for (final cat in ['Theorie', 'Exercices', 'Evaluation']) ...[
+                      if (lessons.any((l) => l['niveau'] == level && l['categorie'] == cat)) ...[
+                        _buildSubCategoryHeader(
+                          _categoryLabel(cat),
+                          _categoryIcon(cat),
+                          _categoryColor(cat),
+                        ),
+                        for (final lesson in lessons.where((l) =>
+                            l['niveau'] == level && l['categorie'] == cat)) ...[
+                          _buildLessonTile(
+                            context,
+                            title: lesson['titre'] ?? 'Leçon',
+                            type: lesson['type'] ?? 'video',
+                            url: lesson['url'],
+                          ),
+                        ],
+                      ],
+                    ],
+                    const SizedBox(height: 24),
+                  ],
+                ],
+              ],
             ),
-            _buildLessonTile(
-              context,
-              title: '2. Les raccourcis clavier essentiels',
-              type: 'pdf',
-            ),
-
-            _buildSubCategoryHeader('Exercices pratiques', Icons.build, Colors.purple),
-            _buildLessonTile(
-              context,
-              title: 'Exercice 1 : Tracer une pièce simple',
-              type: 'exercise',
-            ),
-
-            _buildSubCategoryHeader('Évaluation (QCM)', Icons.quiz, Colors.teal),
-            _buildLessonTile(
-              context,
-              title: 'QCM : Valider les bases',
-              type: 'quiz',
-            ),
-
-            const SizedBox(height: 30),
-
-            // ==========================================
-            // NIVEAU 2 : INTERMÉDIAIRE
-            // ==========================================
-            _buildLevelHeader('Niveau 2 : Intermédiaire', Colors.orange),
-
-            _buildSubCategoryHeader('Théorie (Cours & PDF)', Icons.menu_book, Colors.orange),
-            _buildLessonTile(
-              context,
-              title: '3. Les calques et la gestion des couleurs',
-              type: 'video',
-            ),
-            _buildLessonTile(
-              context,
-              title: '4. Cotation avancée et tolérances',
-              type: 'pdf',
-            ),
-
-            _buildSubCategoryHeader('Exercices pratiques', Icons.build, Colors.purple),
-            _buildLessonTile(
-              context,
-              title: 'Exercice 2 : Plan de mécanique complet',
-              type: 'exercise',
-            ),
-
-            _buildSubCategoryHeader('Évaluation (QCM)', Icons.quiz, Colors.teal),
-            _buildLessonTile(
-              context,
-              title: 'QCM : Les calques et cotations',
-              type: 'quiz',
-            ),
-
-            const SizedBox(height: 30),
-
-            // ==========================================
-            // NIVEAU 3 : PRO
-            // ==========================================
-            _buildLevelHeader('Niveau 3 : Pro', Colors.redAccent),
-
-            _buildSubCategoryHeader('Théorie (Cours & PDF)', Icons.menu_book, Colors.redAccent),
-            _buildLessonTile(
-              context,
-              title: '5. Conception d\'un assemblage complexe',
-              type: 'video',
-            ),
-            _buildLessonTile(
-              context,
-              title: '6. Normes ISO et standards industriels',
-              type: 'pdf',
-            ),
-
-            _buildSubCategoryHeader('Exercices pratiques', Icons.build, Colors.purple),
-            _buildLessonTile(
-              context,
-              title: 'Exercice final : Projet complet',
-              type: 'exercise',
-            ),
-
-            _buildSubCategoryHeader('Évaluation (QCM)', Icons.quiz, Colors.teal),
-            _buildLessonTile(
-              context,
-              title: 'QCM Final : Certification',
-              type: 'quiz',
-            ),
-
-            const SizedBox(height: 40),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -147,11 +150,7 @@ class CourseDetailsPage extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color),
           ),
         ],
       ),
@@ -183,6 +182,7 @@ class CourseDetailsPage extends StatelessWidget {
     BuildContext context, {
     required String title,
     required String type,
+    String? url,
   }) {
     IconData icon;
     Color color;
@@ -221,40 +221,33 @@ class CourseDetailsPage extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: ListTile(
         leading: Icon(icon, color: color, size: 30),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
         onTap: () async {
           if (type == 'video') {
+            final videoUrl = (url != null && url.isNotEmpty)
+                ? url
+                : 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => VideoPlayerPage(
-                  title: title,
-                  videoUrl:
-                      'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
-                ),
+                builder: (_) => VideoPlayerPage(title: title, videoUrl: videoUrl),
               ),
             );
           } else if (type == 'pdf') {
-            final Uri pdfUri = Uri.parse(
-              'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-            );
+            final pdfLink = (url != null && url.isNotEmpty)
+                ? url
+                : 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+            final pdfUri = Uri.parse(pdfLink);
             if (await canLaunchUrl(pdfUri)) {
               await launchUrl(pdfUri, mode: LaunchMode.platformDefault);
             }
           } else if (type == 'exercise') {
-            // OUVERTURE DE LA VRAIE PAGE D'EXERCICE
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => ExercisePage(
-                  title: title,
-                  courseId: courseId,
-                ),
+                builder: (_) => ExercisePage(title: title, courseId: courseId),
               ),
             );
           } else if (type == 'quiz') {

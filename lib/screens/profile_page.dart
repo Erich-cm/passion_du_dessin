@@ -2,6 +2,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../services/seed_service.dart';
 import 'auth/login_page.dart';
 import 'validation_page.dart';
 import 'my_submissions_page.dart';
@@ -65,8 +66,6 @@ class ProfilePage extends StatelessWidget {
             child: Text('Mon compte', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(height: 10),
-
-          // --- Privé étudiant : ses propres résultats ---
           Card(
             elevation: 0,
             color: Colors.grey[100],
@@ -76,10 +75,7 @@ class ProfilePage extends StatelessWidget {
               title: const Text('Mes soumissions'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MySubmissionsPage()),
-                );
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const MySubmissionsPage()));
               },
             ),
           ),
@@ -93,15 +89,10 @@ class ProfilePage extends StatelessWidget {
               title: const Text('Mes résultats QCM'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MyQuizResultsPage()),
-                );
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const MyQuizResultsPage()));
               },
             ),
           ),
-
-          // --- Visible uniquement par le formateur ---
           if (isTeacher) ...[
             const SizedBox(height: 10),
             Card(
@@ -114,15 +105,45 @@ class ProfilePage extends StatelessWidget {
                 subtitle: const Text('Espace formateur'),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ValidationPage()),
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ValidationPage()));
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              elevation: 0,
+              color: Colors.blue[50],
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: ListTile(
+                leading: const Icon(Icons.cloud_upload, color: Colors.blueAccent),
+                title: const Text('Initialiser les leçons (Firestore)'),
+                subtitle: const Text('Créer les leçons des 4 cours'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () async {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Initialisation en cours...')),
                   );
+                  try {
+                    await SeedService.seedAllCourses();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Leçons initialisées avec succès !'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
+                      );
+                    }
+                  }
                 },
               ),
             ),
           ],
-
           const SizedBox(height: 10),
           Card(
             elevation: 0,
