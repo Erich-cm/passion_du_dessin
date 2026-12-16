@@ -1,6 +1,9 @@
-﻿import 'dart:typed_data';
+﻿import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:http/http.dart' as http;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -15,10 +18,13 @@ class ExercisePage extends StatefulWidget {
 }
 
 class _ExercisePageState extends State<ExercisePage> {
+  static const String cloudName = 'h4jkb7ro';
+  static const String uploadPreset = 'passion_dessin_preset';
+
   Uint8List? _fileBytes;
   String? _fileName;
   bool _isPdf = false;
-  bool _isSubmitting = false;
+  bool _isUploading = false;
 
   Future<void> _pickFile() async {
     final result = await FilePicker.platform.pickFiles(
@@ -39,41 +45,59 @@ class _ExercisePageState extends State<ExercisePage> {
 
   Future<void> _submitExercise() async {
     if (_fileBytes == null) return;
-    setState(() => _isSubmitting = true);
+    setState(() => _isUploading = true);
 
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+      final request = http.MultipartRequest('POST', uri);
+      request.fields['upload_preset'] = uploadPreset;
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          _fileBytes!,
+          filename: _fileName ?? 'rendu',
+        ),
+      );
 
-      // On enregistre la soumission dans Firestore (sans uploader le fichier pour l'instant)
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode != 200) {
+        throw Exception('Échec de l\'envoi (${response.statusCode}) : ${response.body}');
+      }
+
+      final data = jsonDecode(response.body);
+      final fileUrl = data['secure_url'] as String;
+
+      final user = FirebaseAuth.instance.currentUser;
       await FirebaseFirestore.instance.collection('submissions').add({
         'exerciseTitle': widget.title,
         'courseId': widget.courseId,
         'userId': user?.uid,
         'userEmail': user?.email,
         'fileName': _fileName,
+        'fileUrl': fileUrl,
         'type': _isPdf ? 'pdf' : 'image',
         'statut': 'en_attente',
-        'stockage': 'reporte', // pour indiquer que le fichier sera stocké plus tard
         'date': FieldValue.serverTimestamp(),
       });
 
       if (mounted) {
         setState(() {
-          _isSubmitting = false;
+          _isUploading = false;
           _fileBytes = null;
           _fileName = null;
         });
-
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Exercice soumis ! En attente de validation.'),
+            content: Text('Rendu envoyé ! En attente de validation.'),
             backgroundColor: Colors.green,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() => _isUploading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
         );
@@ -104,8 +128,6 @@ class _ExercisePageState extends State<ExercisePage> {
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 20),
-
-            // Aperçu
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
@@ -134,9 +156,8 @@ class _ExercisePageState extends State<ExercisePage> {
               ),
             ),
             const SizedBox(height: 16),
-
             OutlinedButton.icon(
-              onPressed: _isSubmitting ? null : _pickFile,
+              onPressed: _isUploading ? null : _pickFile,
               icon: const Icon(Icons.upload_file),
               label: const Text('Choisir une image ou un PDF'),
               style: OutlinedButton.styleFrom(
@@ -144,21 +165,19 @@ class _ExercisePageState extends State<ExercisePage> {
               ),
             ),
             const SizedBox(height: 10),
-
             ElevatedButton.icon(
-              onPressed:
-                  (_fileBytes == null || _isSubmitting) ? null : _submitExercise,
-              icon: _isSubmitting
+              onPressed: (_fileBytes == null || _isUploading) ? null : _submitExercise,
+              icon: _isUploading
                   ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white),
                     )
-                  : const Icon(Icons.check_circle),
-              label: Text(_isSubmitting
+                  : const Icon(Icons.cloud_upload),
+              label: Text(_isUploading
                   ? 'Envoi en cours...'
-                  : 'Soumettre mon exercice'),
+                  : 'Soumettre mon rendu'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF005A9C),
                 foregroundColor: Colors.white,
