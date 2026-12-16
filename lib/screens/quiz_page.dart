@@ -4,8 +4,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 class QuizPage extends StatefulWidget {
   final String quizTitle;
+  final String courseId;
+  final String lessonId;
 
-  const QuizPage({super.key, required this.quizTitle});
+  const QuizPage({
+    super.key,
+    required this.quizTitle,
+    required this.courseId,
+    required this.lessonId,
+  });
 
   @override
   State<QuizPage> createState() => _QuizPageState();
@@ -24,46 +31,50 @@ class _QuizQuestion {
 }
 
 class _QuizPageState extends State<QuizPage> {
-  final List<_QuizQuestion> _questions = const [
-    _QuizQuestion(
-      question: "Quel est le format de fichier natif d'AutoCAD ?",
-      options: [".pdf", ".dwg", ".jpg", ".docx"],
-      correctIndex: 1,
-    ),
-    _QuizQuestion(
-      question: "Quelle commande permet de tracer une ligne dans AutoCAD ?",
-      options: ["LINE (L)", "CIRCLE (C)", "ERASE (E)", "ZOOM (Z)"],
-      correctIndex: 0,
-    ),
-    _QuizQuestion(
-      question: "Quelle est la commande principale pour créer un cercle ?",
-      options: ["ARC", "CIRCLE (C)", "RECTANGLE (REC)", "SPLINE"],
-      correctIndex: 1,
-    ),
-    _QuizQuestion(
-      question: "À quoi sert la touche F8 dans AutoCAD ?",
-      options: [
-        "Ouvrir le menu Fichier",
-        "Activer/Désactiver le mode Ortho (angle droit)",
-        "Supprimer le dernier objet",
-        "Changer la couleur",
-      ],
-      correctIndex: 1,
-    ),
-    _QuizQuestion(
-      question: "Quelle commande permet d'enregistrer rapidement votre dessin ?",
-      options: ["SAVEAS", "QSAVE (ou Ctrl+S)", "EXPORT", "PRINT"],
-      correctIndex: 1,
-    ),
-  ];
+  List<_QuizQuestion> _questions = [];
+  bool _loading = true;
 
   int _currentIndex = 0;
   int? _selectedIndex;
   int _score = 0;
   bool _isFinished = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadQuestions();
+  }
+
+  Future<void> _loadQuestions() async {
+    final snap = await FirebaseFirestore.instance
+        .collection('courses')
+        .doc(widget.courseId)
+        .collection('lessons')
+        .doc(widget.lessonId)
+        .collection('questions')
+        .orderBy('ordre')
+        .get();
+
+    final loaded = snap.docs.map((doc) {
+      final data = doc.data();
+      final options = List<String>.from(data['options'] ?? []);
+      return _QuizQuestion(
+        question: data['question'] ?? '',
+        options: options,
+        correctIndex: (data['correctIndex'] ?? 0) as int,
+      );
+    }).toList();
+
+    if (mounted) {
+      setState(() {
+        _questions = loaded;
+        _loading = false;
+      });
+    }
+  }
+
   void _selectOption(int index) {
-    if (_selectedIndex != null) return; // Empêche de changer après avoir répondu
+    if (_selectedIndex != null) return;
     setState(() {
       _selectedIndex = index;
     });
@@ -71,7 +82,6 @@ class _QuizPageState extends State<QuizPage> {
 
   Future<void> _nextQuestion() async {
     final current = _questions[_currentIndex];
-
     if (_selectedIndex == current.correctIndex) {
       _score++;
     }
@@ -82,7 +92,6 @@ class _QuizPageState extends State<QuizPage> {
         _selectedIndex = null;
       });
     } else {
-      // Fin du QCM : afficher le résultat et sauvegarder
       setState(() {
         _isFinished = true;
       });
@@ -95,11 +104,13 @@ class _QuizPageState extends State<QuizPage> {
       final user = FirebaseAuth.instance.currentUser;
       await FirebaseFirestore.instance.collection('quiz_results').add({
         'quizTitle': widget.quizTitle,
+        'courseId': widget.courseId,
+        'lessonId': widget.lessonId,
         'userId': user?.uid,
         'userEmail': user?.email,
         'score': _score,
         'total': _questions.length,
-        'reussi': _score >= 3,
+        'reussi': _score >= ((_questions.length * 0.6).ceil()),
         'date': FieldValue.serverTimestamp(),
       });
     } catch (e) {
@@ -122,7 +133,21 @@ class _QuizPageState extends State<QuizPage> {
         backgroundColor: const Color(0xFF005A9C),
         foregroundColor: Colors.white,
       ),
-      body: _isFinished ? _buildResultScreen() : _buildQuestionScreen(),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _questions.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24.0),
+                    child: Text(
+                      'Aucune question pour ce QCM pour le moment.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              : _isFinished
+                  ? _buildResultScreen()
+                  : _buildQuestionScreen(),
     );
   }
 
@@ -167,7 +192,6 @@ class _QuizPageState extends State<QuizPage> {
                 cardColor = Colors.red.shade50;
                 borderColor = Colors.red;
               } else if (!isSelected && isCorrect) {
-                // Montrer aussi la bonne réponse après sélection
                 cardColor = Colors.green.shade50.withOpacity(0.5);
                 borderColor = Colors.green.shade300;
               }
@@ -189,16 +213,10 @@ class _QuizPageState extends State<QuizPage> {
                     children: [
                       Text(
                         '${String.fromCharCode(65 + index)}. ',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                       ),
                       Expanded(
-                        child: Text(
-                          question.options[index],
-                          style: const TextStyle(fontSize: 16),
-                        ),
+                        child: Text(question.options[index], style: const TextStyle(fontSize: 16)),
                       ),
                       if (isSelected)
                         Icon(
@@ -218,14 +236,10 @@ class _QuizPageState extends State<QuizPage> {
               backgroundColor: const Color(0xFF005A9C),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(
-              _currentIndex == _questions.length - 1
-                  ? 'Voir mon résultat'
-                  : 'Question suivante',
+              _currentIndex == _questions.length - 1 ? 'Voir mon résultat' : 'Question suivante',
               style: const TextStyle(fontSize: 16),
             ),
           ),
@@ -235,7 +249,8 @@ class _QuizPageState extends State<QuizPage> {
   }
 
   Widget _buildResultScreen() {
-    final bool reussi = _score >= 3;
+    final int seuil = (_questions.length * 0.6).ceil();
+    final bool reussi = _score >= seuil;
 
     return Center(
       child: Padding(
@@ -262,7 +277,7 @@ class _QuizPageState extends State<QuizPage> {
             Text(
               reussi
                   ? 'Vous avez validé ce QCM.'
-                  : 'Il faut au moins 3 bonnes réponses pour valider. Réessayez !',
+                  : 'Il faut au moins $seuil bonnes réponses pour valider. Réessayez !',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey, fontSize: 16),
             ),
@@ -275,9 +290,7 @@ class _QuizPageState extends State<QuizPage> {
                   backgroundColor: const Color(0xFF005A9C),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: const Text('Retour aux leçons', style: TextStyle(fontSize: 16)),
               ),

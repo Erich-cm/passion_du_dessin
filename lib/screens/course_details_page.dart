@@ -85,16 +85,17 @@ class CourseDetailsPage extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.all(24.0),
                 child: Text(
-                  'Aucune leçon pour ce cours pour le moment.\nConnectez-vous en formateur pour initialiser les leçons.',
+                  'Aucune leçon pour ce cours pour le moment.',
                   textAlign: TextAlign.center,
                 ),
               ),
             );
           }
 
-          final lessons = snapshot.data!.docs
-              .map((d) => d.data() as Map<String, dynamic>)
-              .toList()
+          final lessonsWithId = snapshot.data!.docs.map((d) {
+            final data = d.data() as Map<String, dynamic>;
+            return {'id': d.id, ...data};
+          }).toList()
             ..sort((a, b) => (a['ordre'] ?? 0).compareTo(b['ordre'] ?? 0));
 
           return SingleChildScrollView(
@@ -103,19 +104,20 @@ class CourseDetailsPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final level in _levelOrder) ...[
-                  if (lessons.any((l) => l['niveau'] == level)) ...[
+                  if (lessonsWithId.any((l) => l['niveau'] == level)) ...[
                     _buildLevelHeader('Niveau : $level', _levelColor(level)),
                     for (final cat in ['Theorie', 'Exercices', 'Evaluation']) ...[
-                      if (lessons.any((l) => l['niveau'] == level && l['categorie'] == cat)) ...[
+                      if (lessonsWithId.any((l) => l['niveau'] == level && l['categorie'] == cat)) ...[
                         _buildSubCategoryHeader(
                           _categoryLabel(cat),
                           _categoryIcon(cat),
                           _categoryColor(cat),
                         ),
-                        for (final lesson in lessons.where((l) =>
+                        for (final lesson in lessonsWithId.where((l) =>
                             l['niveau'] == level && l['categorie'] == cat)) ...[
                           _buildLessonTile(
                             context,
+                            lessonId: lesson['id'],
                             title: lesson['titre'] ?? 'Leçon',
                             type: lesson['type'] ?? 'video',
                             url: lesson['url'],
@@ -142,16 +144,10 @@ class CourseDetailsPage extends StatelessWidget {
           Container(
             width: 5,
             height: 28,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(3),
-            ),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
           ),
           const SizedBox(width: 10),
-          Text(
-            title,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color),
-          ),
+          Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
         ],
       ),
     );
@@ -180,6 +176,7 @@ class CourseDetailsPage extends StatelessWidget {
 
   Widget _buildLessonTile(
     BuildContext context, {
+    required String lessonId,
     required String title,
     required String type,
     String? url,
@@ -231,9 +228,7 @@ class CourseDetailsPage extends StatelessWidget {
                 : 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => VideoPlayerPage(title: title, videoUrl: videoUrl),
-              ),
+              MaterialPageRoute(builder: (_) => VideoPlayerPage(title: title, videoUrl: videoUrl)),
             );
           } else if (type == 'pdf') {
             final pdfLink = (url != null && url.isNotEmpty)
@@ -246,15 +241,17 @@ class CourseDetailsPage extends StatelessWidget {
           } else if (type == 'exercise') {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => ExercisePage(title: title, courseId: courseId),
-              ),
+              MaterialPageRoute(builder: (_) => ExercisePage(title: title, courseId: courseId)),
             );
           } else if (type == 'quiz') {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => QuizPage(quizTitle: title),
+                builder: (_) => QuizPage(
+                  quizTitle: title,
+                  courseId: courseId,
+                  lessonId: lessonId,
+                ),
               ),
             );
           }
