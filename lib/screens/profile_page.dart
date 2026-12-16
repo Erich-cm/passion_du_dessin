@@ -38,11 +38,16 @@ class ProfilePage extends StatelessWidget {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const CircularProgressIndicator();
               }
-              String nomAffiche = "Utilisateur";
+
+              String nomAffiche = user?.email?.split('@').first ?? "Utilisateur";
               if (snapshot.hasData && snapshot.data!.exists) {
-                var data = snapshot.data!.data() as Map<String, dynamic>;
-                nomAffiche = data['nom'] ?? "Utilisateur";
+                final data = snapshot.data!.data() as Map<String, dynamic>;
+                final stored = (data['nom'] as String?)?.trim();
+                if (stored != null && stored.isNotEmpty) {
+                  nomAffiche = stored;
+                }
               }
+
               return Column(
                 children: [
                   Text(

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'screens/auth/login_page.dart'; // On importe la page de Login
+﻿import 'package:flutter/material.dart';
+import 'screens/splash_page.dart';
 
 class PassionDuDessinApp extends StatelessWidget {
   const PassionDuDessinApp({super.key});
@@ -20,7 +20,7 @@ class PassionDuDessinApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const LoginPage(), // C'est ici qu'on met le Login !
+      home: const SplashPage(), // <-- L'app démarre maintenant sur le Splash
     );
   }
 }
