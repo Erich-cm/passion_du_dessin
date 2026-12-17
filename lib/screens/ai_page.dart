@@ -1,6 +1,8 @@
 ﻿import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../config/secrets.dart';
+
 
 class AiPage extends StatefulWidget {
   const AiPage({super.key});
@@ -14,7 +16,7 @@ class _AiPageState extends State<AiPage> {
   final ScrollController _scrollController = ScrollController();
 
   // ⚠️ TA CLÉ GEMINI (à régénérer après les tests)
- static const String _apiKey = 'TA_CLE_API_ICI';
+ static const String _apiKey = Secrets.geminiApiKey;
   static const String _model = 'gemini-3.8-flash';
 
   final List<Map<String, String>> _messages = [
