@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -63,7 +63,7 @@ class _ExercisePageState extends State<ExercisePage> {
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode != 200) {
-        throw Exception('Échec de l\'envoi (${response.statusCode}) : ${response.body}');
+        throw Exception('Echec envoi (${response.statusCode})');
       }
 
       final data = jsonDecode(response.body);
@@ -90,7 +90,7 @@ class _ExercisePageState extends State<ExercisePage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Rendu envoyé ! En attente de validation.'),
+            content: Text('Rendu envoye ! En attente de validation.'),
             backgroundColor: Colors.green,
           ),
         );
@@ -119,12 +119,12 @@ class _ExercisePageState extends State<ExercisePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Consigne de l\'exercice',
+              'Consigne de l exercice',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             const Text(
-              'Choisissez une image (photo/capture) ou un PDF de votre dessin, puis soumettez-le pour validation.',
+              'Choisissez une image ou un PDF de votre dessin, puis soumettez-le pour validation.',
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 20),
@@ -136,7 +136,7 @@ class _ExercisePageState extends State<ExercisePage> {
                   border: Border.all(color: Colors.grey.shade300),
                 ),
                 child: _fileBytes == null
-                    ? const Center(child: Text('Aucun fichier sélectionné'))
+                    ? const Center(child: Text('Aucun fichier selectionne'))
                     : _isPdf
                         ? Center(
                             child: Column(
