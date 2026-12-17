@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart'; // <-- Nouvel import
 import 'package:google_fonts/google_fonts.dart';
 import '../../navigation/navigation_page.dart';
 import 'register_page.dart';
+import '../../services/theme_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

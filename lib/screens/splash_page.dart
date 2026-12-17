@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../navigation/navigation_page.dart';
 import 'auth/login_page.dart';
+import '../services/theme_service.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
