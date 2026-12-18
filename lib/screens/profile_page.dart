@@ -12,6 +12,7 @@ import 'my_certificates_page.dart';
 import 'my_badge_page.dart';
 import 'leaderboard_page.dart';
 import 'settings_page.dart';
+import 'community_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -260,16 +261,17 @@ class ProfilePage extends StatelessWidget {
                 color: cardColor,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: ListTile(
-                  leading: const Icon(Icons.settings, color: Color(0xFF005A9C)),
-                  title: Text(en ? 'Settings' : 'Paramètres'),
+                  leading: const Icon(Icons.groups, color: Color(0xFF005A9C)),
+                  title: Text(en ? 'Community' : 'Communauté'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () {
-                    Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const SettingsPage()));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CommunityPage()),
+                    );
                   },
                 ),
               ),
-
               // Déconnexion
               const SizedBox(height: 30),
               SizedBox(
