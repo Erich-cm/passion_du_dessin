@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../services/xp_service.dart';
 
 class ExercisePage extends StatefulWidget {
   final String title;
@@ -48,7 +49,8 @@ class _ExercisePageState extends State<ExercisePage> {
     setState(() => _isUploading = true);
 
     try {
-      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+      final uri =
+          Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
       final request = http.MultipartRequest('POST', uri);
       request.fields['upload_preset'] = uploadPreset;
       request.files.add(
@@ -82,6 +84,9 @@ class _ExercisePageState extends State<ExercisePage> {
         'date': FieldValue.serverTimestamp(),
       });
 
+      // 🎯 Ajout XP : +10 par soumission
+      await XpService.addXp(10);
+
       if (mounted) {
         setState(() {
           _isUploading = false;
@@ -90,7 +95,7 @@ class _ExercisePageState extends State<ExercisePage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Rendu envoye ! En attente de validation.'),
+            content: Text('Rendu envoye ! +10 XP'),
             backgroundColor: Colors.green,
           ),
         );
@@ -166,7 +171,8 @@ class _ExercisePageState extends State<ExercisePage> {
             ),
             const SizedBox(height: 10),
             ElevatedButton.icon(
-              onPressed: (_fileBytes == null || _isUploading) ? null : _submitExercise,
+              onPressed:
+                  (_fileBytes == null || _isUploading) ? null : _submitExercise,
               icon: _isUploading
                   ? const SizedBox(
                       width: 18,

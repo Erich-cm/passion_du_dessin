@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../services/xp_service.dart';
 
 class QuizPage extends StatefulWidget {
   final String quizTitle;
@@ -102,6 +103,9 @@ class _QuizPageState extends State<QuizPage> {
   Future<void> _saveResult() async {
     try {
       final user = FirebaseAuth.instance.currentUser;
+      final int seuil = (_questions.length * 0.6).ceil();
+      final bool reussi = _score >= seuil;
+
       await FirebaseFirestore.instance.collection('quiz_results').add({
         'quizTitle': widget.quizTitle,
         'courseId': widget.courseId,
@@ -110,9 +114,16 @@ class _QuizPageState extends State<QuizPage> {
         'userEmail': user?.email,
         'score': _score,
         'total': _questions.length,
-        'reussi': _score >= ((_questions.length * 0.6).ceil()),
+        'reussi': reussi,
         'date': FieldValue.serverTimestamp(),
       });
+
+      // 🎯 Ajout XP selon le résultat
+      int xp = 5; // participation
+      if (reussi) {
+        xp = (_score == _questions.length) ? 50 : 20;
+      }
+      await XpService.addXp(xp);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -162,7 +173,8 @@ class _QuizPageState extends State<QuizPage> {
         children: [
           Text(
             'Question ${_currentIndex + 1} / ${_questions.length}',
-            style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+                color: Colors.grey, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(
@@ -213,10 +225,12 @@ class _QuizPageState extends State<QuizPage> {
                     children: [
                       Text(
                         '${String.fromCharCode(65 + index)}. ',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18),
                       ),
                       Expanded(
-                        child: Text(question.options[index], style: const TextStyle(fontSize: 16)),
+                        child: Text(question.options[index],
+                            style: const TextStyle(fontSize: 16)),
                       ),
                       if (isSelected)
                         Icon(
@@ -236,10 +250,13 @@ class _QuizPageState extends State<QuizPage> {
               backgroundColor: const Color(0xFF005A9C),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(
-              _currentIndex == _questions.length - 1 ? 'Voir mon résultat' : 'Question suivante',
+              _currentIndex == _questions.length - 1
+                  ? 'Voir mon résultat'
+                  : 'Question suivante',
               style: const TextStyle(fontSize: 16),
             ),
           ),
@@ -290,9 +307,11 @@ class _QuizPageState extends State<QuizPage> {
                   backgroundColor: const Color(0xFF005A9C),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Retour aux leçons', style: TextStyle(fontSize: 16)),
+                child: const Text('Retour aux leçons',
+                    style: TextStyle(fontSize: 16)),
               ),
             ),
           ],

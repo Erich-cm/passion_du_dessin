@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'exercise_page.dart';
 
+
 class ExercisesPage extends StatelessWidget {
   const ExercisesPage({super.key});
 

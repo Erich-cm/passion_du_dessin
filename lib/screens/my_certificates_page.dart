@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'certificate_page.dart';
+import '../services/xp_service.dart';
 
 class MyCertificatesPage extends StatefulWidget {
   const MyCertificatesPage({super.key});
@@ -127,6 +128,7 @@ class _MyCertificatesPageState extends State<MyCertificatesPage> {
         'code': code,
         'date': FieldValue.serverTimestamp(),
       });
+            await XpService.addXp(100);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
