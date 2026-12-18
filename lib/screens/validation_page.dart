@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ValidationPage extends StatefulWidget {
   const ValidationPage({super.key});
@@ -11,7 +12,12 @@ class ValidationPage extends StatefulWidget {
 class _ValidationPageState extends State<ValidationPage> {
   String _filtreStatut = 'en_attente';
 
-  Future<void> _changerStatut(BuildContext context, String docId, String nouveauStatut) async {
+  Future<void> _changerStatut(
+    BuildContext context,
+    QueryDocumentSnapshot doc,
+    String nouveauStatut,
+  ) async {
+    final data = doc.data() as Map<String, dynamic>;
     final commentController = TextEditingController();
 
     final confirmer = await showDialog<bool>(
@@ -44,11 +50,35 @@ class _ValidationPageState extends State<ValidationPage> {
     );
 
     if (confirmer == true) {
-      await FirebaseFirestore.instance.collection('submissions').doc(docId).update({
+      final commentaire = commentController.text.trim();
+
+      await FirebaseFirestore.instance
+          .collection('submissions')
+          .doc(doc.id)
+          .update({
         'statut': nouveauStatut,
-        'commentaire': commentController.text.trim(),
+        'commentaire': commentaire,
         'dateValidation': FieldValue.serverTimestamp(),
       });
+
+      // 🔔 Créer une notification pour l'étudiant
+      final String? userId = data['userId'] as String?;
+      if (userId != null && userId.isNotEmpty) {
+        final titreExercice = data['exerciseTitle'] ?? 'Exercice';
+        final bool valide = nouveauStatut == 'valide';
+        await FirebaseFirestore.instance.collection('notifications').add({
+          'userId': userId,
+          'title': valide ? 'Exercice validé ✅' : 'Exercice rejeté ❌',
+          'message': valide
+              ? 'Votre rendu "$titreExercice" a été validé.'
+                  '${commentaire.isNotEmpty ? ' Commentaire : $commentaire' : ''}'
+              : 'Votre rendu "$titreExercice" a été rejeté.'
+                  '${commentaire.isNotEmpty ? ' Commentaire : $commentaire' : ''}',
+          'type': valide ? 'valide' : 'rejete',
+          'read': false,
+          'date': FieldValue.serverTimestamp(),
+        });
+      }
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -58,6 +88,23 @@ class _ValidationPageState extends State<ValidationPage> {
           ),
         );
       }
+    }
+  }
+
+  Future<void> _ouvrirFichier(BuildContext context, String? fileUrl) async {
+    if (fileUrl == null || fileUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aucun fichier disponible.')),
+      );
+      return;
+    }
+    final uri = Uri.parse(fileUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible d\'ouvrir le fichier.')),
+      );
     }
   }
 
@@ -124,6 +171,7 @@ class _ValidationPageState extends State<ValidationPage> {
                     final String titre = data['exerciseTitle'] ?? 'Exercice sans titre';
                     final String email = data['userEmail'] ?? 'Email inconnu';
                     final String fileName = data['fileName'] ?? 'Fichier sans nom';
+                    final String? fileUrl = data['fileUrl'];
                     final String type = data['type'] ?? 'image';
                     final String? commentaire = data['commentaire'];
                     final bool isPdf = type == 'pdf';
@@ -157,6 +205,23 @@ class _ValidationPageState extends State<ValidationPage> {
                             Text('Étudiant : $email'),
                             const SizedBox(height: 4),
                             Text('Fichier : $fileName ($type)'),
+                            const SizedBox(height: 10),
+                            if (!isPdf && fileUrl != null && fileUrl.isNotEmpty)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  fileUrl,
+                                  height: 200,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                ),
+                              ),
+                            if (isPdf && fileUrl != null && fileUrl.isNotEmpty)
+                              TextButton.icon(
+                                onPressed: () => _ouvrirFichier(context, fileUrl),
+                                icon: const Icon(Icons.open_in_new),
+                                label: const Text('Ouvrir le PDF'),
+                              ),
                             if (commentaire != null && commentaire.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Text(
@@ -170,7 +235,7 @@ class _ValidationPageState extends State<ValidationPage> {
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
                                   OutlinedButton.icon(
-                                    onPressed: () => _changerStatut(context, doc.id, 'rejete'),
+                                    onPressed: () => _changerStatut(context, doc, 'rejete'),
                                     icon: const Icon(Icons.close, color: Colors.red),
                                     label: const Text('Rejeter', style: TextStyle(color: Colors.red)),
                                   ),
@@ -180,7 +245,7 @@ class _ValidationPageState extends State<ValidationPage> {
                                       backgroundColor: Colors.green,
                                       foregroundColor: Colors.white,
                                     ),
-                                    onPressed: () => _changerStatut(context, doc.id, 'valide'),
+                                    onPressed: () => _changerStatut(context, doc, 'valide'),
                                     icon: const Icon(Icons.check),
                                     label: const Text('Valider'),
                                   ),
