@@ -18,11 +18,7 @@ class ThemeService {
       if (doc.exists) {
         final data = doc.data() as Map<String, dynamic>?;
         final t = data?['theme'] as String?;
-        if (t == 'dark') {
-          themeMode.value = ThemeMode.dark;
-        } else {
-          themeMode.value = ThemeMode.light;
-        }
+        themeMode.value = (t == 'dark') ? ThemeMode.dark : ThemeMode.light;
         final l = data?['langue'] as String?;
         if (l != null && l.isNotEmpty) language.value = l;
       }

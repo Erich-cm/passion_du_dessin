@@ -31,6 +31,7 @@ class _SplashPageState extends State<SplashPage> {
     final User? user = results[1] as User?;
 
     if (!mounted) return;
+    
 
     Navigator.pushReplacement(
       context,

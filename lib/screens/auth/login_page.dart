@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // <-- Nouvel import
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../navigation/navigation_page.dart';
-import 'register_page.dart';
 import '../../services/theme_service.dart';
+import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -16,9 +16,7 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  // Fonction de connexion Firebase
   Future<void> _login() async {
-    // 1. Afficher le chargement
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -26,26 +24,25 @@ class _LoginPageState extends State<LoginPage> {
     );
 
     try {
-      // 2. Tenter la connexion avec Firebase
       await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
 
-      // 3. Si ça marche, aller au menu
+      await ThemeService.loadFromFirestore();
+
       if (mounted) {
-        Navigator.pop(context); // Fermer le chargement
+        Navigator.pop(context);
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const NavigationPage()),
         );
       }
     } catch (e) {
-      // 4. Si erreur, afficher le message
       if (mounted) {
-        Navigator.pop(context); // Fermer le chargement
+        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('Erreur : Identifiants incorrects ou compte inexistant.'),
             backgroundColor: Colors.red,
           ),
@@ -94,7 +91,7 @@ class _LoginPageState extends State<LoginPage> {
                 ],
               ),
               const SizedBox(height: 24),
-              
+
               // --- TITRE ---
               Text(
                 'Passion du Dessin',
@@ -113,7 +110,7 @@ class _LoginPageState extends State<LoginPage> {
                 style: TextStyle(color: Colors.grey, fontSize: 16),
               ),
               const SizedBox(height: 40),
-              
+
               // Champ Email
               TextField(
                 controller: _emailController,
@@ -127,7 +124,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              
+
               // Champ Mot de passe
               TextField(
                 controller: _passwordController,
@@ -141,10 +138,10 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              
-              // --- LE BOUTON SE CONNECTER ---
+
+              // Bouton Se connecter
               ElevatedButton(
-                onPressed: _login, // On appelle la fonction _login
+                onPressed: _login,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF005A9C),
                   foregroundColor: Colors.white,
@@ -155,11 +152,14 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 child: Text(
                   'Se connecter',
-                  style: GoogleFonts.montserrat(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.montserrat(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              
+
               // Bouton S'inscrire
               TextButton(
                 onPressed: () {
@@ -172,7 +172,10 @@ class _LoginPageState extends State<LoginPage> {
                 },
                 child: Text(
                   'Pas encore de compte ? S\'inscrire',
-                  style: GoogleFonts.montserrat(color: const Color(0xFF005A9C), fontWeight: FontWeight.w600),
+                  style: GoogleFonts.montserrat(
+                    color: const Color(0xFF005A9C),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

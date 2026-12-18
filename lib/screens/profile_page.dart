@@ -8,6 +8,7 @@ import 'auth/login_page.dart';
 import 'validation_page.dart';
 import 'my_submissions_page.dart';
 import 'my_quiz_results_page.dart';
+import 'my_certificates_page.dart';
 import 'settings_page.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -49,7 +50,6 @@ class ProfilePage extends StatelessWidget {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const CircularProgressIndicator();
                   }
-
                   String nomAffiche =
                       user?.email?.split('@').first ?? (en ? 'User' : 'Utilisateur');
                   if (snapshot.hasData && snapshot.data!.exists) {
@@ -59,7 +59,6 @@ class ProfilePage extends StatelessWidget {
                       nomAffiche = stored;
                     }
                   }
-
                   return Column(
                     children: [
                       Text(
@@ -119,6 +118,23 @@ class ProfilePage extends StatelessWidget {
                   },
                 ),
               ),
+              const SizedBox(height: 10),
+              Card(
+                elevation: 0,
+                color: cardColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: ListTile(
+                  leading: const Icon(Icons.workspace_premium, color: Color(0xFFFF6B00)),
+                  title: Text(en ? 'My certificates' : 'Mes certificats'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MyCertificatesPage()),
+                    );
+                  },
+                ),
+              ),
               if (isTeacher) ...[
                 const SizedBox(height: 10),
                 Card(
@@ -151,17 +167,13 @@ class ProfilePage extends StatelessWidget {
                           : 'Initialiser les leçons (Firestore)',
                     ),
                     subtitle: Text(
-                      en
-                          ? 'Create lessons for the 4 courses'
-                          : 'Créer les leçons des 4 cours',
+                      en ? 'Create lessons for the 4 courses' : 'Créer les leçons des 4 cours',
                     ),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () async {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
-                            en ? 'Initializing...' : 'Initialisation en cours...',
-                          ),
+                          content: Text(en ? 'Initializing...' : 'Initialisation en cours...'),
                         ),
                       );
                       try {
