@@ -79,7 +79,6 @@ class CourseDetailsPage extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return const Center(
               child: Padding(
@@ -107,7 +106,8 @@ class CourseDetailsPage extends StatelessWidget {
                   if (lessonsWithId.any((l) => l['niveau'] == level)) ...[
                     _buildLevelHeader('Niveau : $level', _levelColor(level)),
                     for (final cat in ['Theorie', 'Exercices', 'Evaluation']) ...[
-                      if (lessonsWithId.any((l) => l['niveau'] == level && l['categorie'] == cat)) ...[
+                      if (lessonsWithId.any((l) =>
+                          l['niveau'] == level && l['categorie'] == cat)) ...[
                         _buildSubCategoryHeader(
                           _categoryLabel(cat),
                           _categoryIcon(cat),
@@ -144,10 +144,13 @@ class CourseDetailsPage extends StatelessWidget {
           Container(
             width: 5,
             height: 28,
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+            decoration: BoxDecoration(
+                color: color, borderRadius: BorderRadius.circular(3)),
           ),
           const SizedBox(width: 10),
-          Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+          Text(title,
+              style: TextStyle(
+                  fontSize: 22, fontWeight: FontWeight.bold, color: color)),
         ],
       ),
     );
@@ -196,6 +199,11 @@ class CourseDetailsPage extends StatelessWidget {
         color = Colors.blueAccent;
         subtitle = 'Document PDF';
         break;
+      case 'image':
+        icon = Icons.image;
+        color = Colors.teal;
+        subtitle = 'Image';
+        break;
       case 'exercise':
         icon = Icons.assignment;
         color = Colors.purple;
@@ -218,7 +226,8 @@ class CourseDetailsPage extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: ListTile(
         leading: Icon(icon, color: color, size: 30),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(title,
+            style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
         onTap: () async {
@@ -228,7 +237,9 @@ class CourseDetailsPage extends StatelessWidget {
                 : 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => VideoPlayerPage(title: title, videoUrl: videoUrl)),
+              MaterialPageRoute(
+                  builder: (_) =>
+                      VideoPlayerPage(title: title, videoUrl: videoUrl)),
             );
           } else if (type == 'pdf') {
             final pdfLink = (url != null && url.isNotEmpty)
@@ -238,10 +249,21 @@ class CourseDetailsPage extends StatelessWidget {
             if (await canLaunchUrl(pdfUri)) {
               await launchUrl(pdfUri, mode: LaunchMode.platformDefault);
             }
+          } else if (type == 'image') {
+            if (url != null && url.isNotEmpty) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        ImageViewerPage(title: title, imageUrl: url)),
+              );
+            }
           } else if (type == 'exercise') {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => ExercisePage(title: title, courseId: courseId)),
+              MaterialPageRoute(
+                  builder: (_) =>
+                      ExercisePage(title: title, courseId: courseId)),
             );
           } else if (type == 'quiz') {
             Navigator.push(
@@ -256,6 +278,47 @@ class CourseDetailsPage extends StatelessWidget {
             );
           }
         },
+      ),
+    );
+  }
+}
+
+class ImageViewerPage extends StatelessWidget {
+  final String title;
+  final String imageUrl;
+  const ImageViewerPage(
+      {super.key, required this.title, required this.imageUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        backgroundColor: const Color(0xFF005A9C),
+        foregroundColor: Colors.white,
+      ),
+      backgroundColor: Colors.black,
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 0.5,
+          maxScale: 4,
+          child: Image.network(
+            imageUrl,
+            fit: BoxFit.contain,
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              );
+            },
+            errorBuilder: (_, __, ___) => const Center(
+              child: Text(
+                'Impossible de charger l\'image.',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

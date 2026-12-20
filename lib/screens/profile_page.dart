@@ -11,8 +11,9 @@ import 'my_quiz_results_page.dart';
 import 'my_certificates_page.dart';
 import 'my_badge_page.dart';
 import 'leaderboard_page.dart';
-import 'settings_page.dart';
 import 'community_page.dart';
+import 'settings_page.dart';
+import 'admin_panel_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -107,7 +108,7 @@ class ProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // 1. Mes soumissions
+              // Mes soumissions
               Card(
                 elevation: 0,
                 color: cardColor,
@@ -124,7 +125,7 @@ class ProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // 2. Mes résultats QCM
+              // Mes résultats QCM
               Card(
                 elevation: 0,
                 color: cardColor,
@@ -141,7 +142,7 @@ class ProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // 3. Mes certificats
+              // Mes certificats
               Card(
                 elevation: 0,
                 color: cardColor,
@@ -158,7 +159,7 @@ class ProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // 4. Mes badges & XP
+              // Mes badges & XP
               Card(
                 elevation: 0,
                 color: cardColor,
@@ -175,7 +176,7 @@ class ProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // 5. Classement XP
+              // Classement XP
               Card(
                 elevation: 0,
                 color: cardColor,
@@ -190,9 +191,52 @@ class ProfilePage extends StatelessWidget {
                   },
                 ),
               ),
+              const SizedBox(height: 10),
+
+              // Communauté
+              Card(
+                elevation: 0,
+                color: cardColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: ListTile(
+                  leading: const Icon(Icons.groups, color: Color(0xFF005A9C)),
+                  title: Text(en ? 'Community' : 'Communauté'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {
+                    Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => const CommunityPage()));
+                  },
+                ),
+              ),
 
               // Cartes formateur
               if (isTeacher) ...[
+                const SizedBox(height: 10),
+                                Card(
+                  elevation: 0,
+                  color: Colors.green[50],
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  child: ListTile(
+                    leading: const Icon(Icons.edit_note, color: Colors.green),
+                    title: Text(
+                      en ? 'Course management' : 'Gestion des cours (formateur)',
+                    ),
+                    subtitle: Text(
+                      en
+                          ? 'Add lessons, videos, PDFs, exercises'
+                          : 'Ajouter des leçons, vidéos, PDF, exercices',
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const AdminPanelPage()),
+                      );
+                    },
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Card(
                   elevation: 0,
@@ -254,24 +298,23 @@ class ProfilePage extends StatelessWidget {
                 ),
               ],
 
-              // 6. Paramètres
+              // Paramètres (remis ici)
               const SizedBox(height: 10),
               Card(
                 elevation: 0,
                 color: cardColor,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: ListTile(
-                  leading: const Icon(Icons.groups, color: Color(0xFF005A9C)),
-                  title: Text(en ? 'Community' : 'Communauté'),
+                  leading: const Icon(Icons.settings, color: Color(0xFF005A9C)),
+                  title: Text(en ? 'Settings' : 'Paramètres'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CommunityPage()),
-                    );
+                    Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => const SettingsPage()));
                   },
                 ),
               ),
+
               // Déconnexion
               const SizedBox(height: 30),
               SizedBox(
