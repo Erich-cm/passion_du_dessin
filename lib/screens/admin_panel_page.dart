@@ -11,6 +11,26 @@ import 'admin_quiz_questions_page.dart';
 class AdminPanelPage extends StatelessWidget {
   const AdminPanelPage({super.key});
 
+  // Titres lisibles des 4 cours de base (pour ne pas afficher l'ID brut)
+  static const Map<String, Map<String, String>> _courseTitles = {
+    'autocad': {
+      'fr': 'AutoCAD Mécanique',
+      'en': 'AutoCAD Mechanical',
+    },
+    'solidworks': {
+      'fr': 'SolidWorks - CAO',
+      'en': 'SolidWorks - CAD',
+    },
+    'cao': {
+      'fr': 'Conception Mécanique (CAO)',
+      'en': 'Mechanical Design (CAD)',
+    },
+    'lecture_plans': {
+      'fr': 'Lecture de Plans',
+      'en': 'Blueprint Reading',
+    },
+  };
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
@@ -27,7 +47,8 @@ class AdminPanelPage extends StatelessWidget {
                   backgroundColor: const Color(0xFF005A9C),
                   foregroundColor: Colors.white,
                 ),
-                body: Center(child: Text(en ? 'Teacher only.' : 'Réservé au formateur.')),
+                body: Center(
+                    child: Text(en ? 'Teacher only.' : 'Réservé au formateur.')),
               );
             }
             return Scaffold(
@@ -44,7 +65,8 @@ class AdminPanelPage extends StatelessWidget {
                 ],
               ),
               body: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance.collection('courses').snapshots(),
+                stream:
+                    FirebaseFirestore.instance.collection('courses').snapshots(),
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
@@ -59,7 +81,8 @@ class AdminPanelPage extends StatelessWidget {
                     itemBuilder: (context, i) {
                       final doc = courses[i];
                       final data = doc.data() as Map<String, dynamic>;
-                      return _CourseTile(courseId: doc.id, data: data, en: en);
+                      return _CourseTile(
+                          courseId: doc.id, data: data, en: en);
                     },
                   );
                 },
@@ -86,23 +109,28 @@ class AdminPanelPage extends StatelessWidget {
             children: [
               TextField(
                 controller: titreCtrl,
-                decoration: InputDecoration(labelText: en ? 'Course title' : 'Titre du cours'),
+                decoration: InputDecoration(
+                    labelText: en ? 'Course title' : 'Titre du cours'),
               ),
               TextField(
                 controller: descCtrl,
-                decoration: InputDecoration(labelText: en ? 'Description' : 'Description'),
+                decoration:
+                    InputDecoration(labelText: en ? 'Description' : 'Description'),
               ),
               DropdownButtonFormField<String>(
                 value: niveau,
                 items: [
-                  DropdownMenuItem(value: 'Débutant', child: Text(en ? 'Beginner' : 'Débutant')),
+                  DropdownMenuItem(
+                      value: 'Débutant',
+                      child: Text(en ? 'Beginner' : 'Débutant')),
                   DropdownMenuItem(
                       value: 'Intermédiaire',
                       child: Text(en ? 'Intermediate' : 'Intermédiaire')),
                   DropdownMenuItem(value: 'Pro', child: const Text('Pro')),
                 ],
                 onChanged: (v) => setS(() => niveau = v!),
-                decoration: InputDecoration(labelText: en ? 'Level' : 'Niveau'),
+                decoration:
+                    InputDecoration(labelText: en ? 'Level' : 'Niveau'),
               ),
             ],
           ),
@@ -136,7 +164,8 @@ class _CourseTile extends StatefulWidget {
   final String courseId;
   final Map<String, dynamic> data;
   final bool en;
-  const _CourseTile({required this.courseId, required this.data, required this.en});
+  const _CourseTile(
+      {required this.courseId, required this.data, required this.en});
 
   @override
   State<_CourseTile> createState() => _CourseTileState();
@@ -145,10 +174,58 @@ class _CourseTile extends StatefulWidget {
 class _CourseTileState extends State<_CourseTile> {
   bool _expanded = false;
 
+  // Titres lisibles des cours
+  static const Map<String, Map<String, String>> _courseTitles = {
+    'autocad': {
+      'fr': 'AutoCAD Mécanique',
+      'en': 'AutoCAD Mechanical',
+    },
+    'solidworks': {
+      'fr': 'SolidWorks - CAO',
+      'en': 'SolidWorks - CAD',
+    },
+    'cao': {
+      'fr': 'Conception Mécanique (CAO)',
+      'en': 'Mechanical Design (CAD)',
+    },
+    'lecture_plans': {
+      'fr': 'Lecture de Plans',
+      'en': 'Blueprint Reading',
+    },
+  };
+
+  String _levelLabel(String? niveau, bool en) {
+    if (!en) return niveau ?? 'Débutant';
+    if (niveau == 'Débutant') return 'Beginner';
+    if (niveau == 'Intermédiaire') return 'Intermediate';
+    return niveau ?? 'Beginner';
+  }
+
+  String _categoryLabel(String? cat, bool en) {
+    if (!en) return cat ?? 'Theorie';
+    if (cat == 'Theorie') return 'Theory';
+    if (cat == 'Exercices') return 'Exercises';
+    if (cat == 'Evaluation') return 'Assessment';
+    return cat ?? 'Theory';
+  }
+
+  String _typeLabel(String? type, bool en) {
+    if (!en) return type ?? 'video';
+    if (type == 'video') return 'video';
+    if (type == 'pdf') return 'pdf';
+    if (type == 'image') return 'image';
+    if (type == 'exercise') return 'exercise';
+    if (type == 'quiz') return 'quiz';
+    return type ?? 'video';
+  }
+
   @override
   Widget build(BuildContext context) {
     final en = widget.en;
-    final titre = widget.data['titre'] ?? widget.courseId;
+    // Titre lisible si cours de base, sinon titre saisi, sinon ID
+    final titre = _courseTitles[widget.courseId]?[en ? 'en' : 'fr'] ??
+        widget.data['titre'] ??
+        widget.courseId;
     final desc = widget.data['description'] ?? '';
 
     return Card(
@@ -158,7 +235,8 @@ class _CourseTileState extends State<_CourseTile> {
         children: [
           ListTile(
             leading: const Icon(Icons.book, color: Color(0xFF005A9C)),
-            title: Text(titre, style: const TextStyle(fontWeight: FontWeight.bold)),
+            title:
+                Text(titre, style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: desc.isEmpty ? null : Text(desc),
             trailing: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
             onTap: () => setState(() => _expanded = !_expanded),
@@ -198,9 +276,10 @@ class _CourseTileState extends State<_CourseTile> {
                           final type = data['type'] ?? 'video';
                           return ListTile(
                             dense: true,
-                            title: Text(data['titre'] ?? (en ? 'Lesson' : 'Leçon')),
+                            title: Text(data['titre'] ??
+                                (en ? 'Lesson' : 'Leçon')),
                             subtitle: Text(
-                              '${data['niveau']} · $type · ${data['categorie']}',
+                              '${_levelLabel(data['niveau'], en)} · ${_typeLabel(type, en)} · ${_categoryLabel(data['categorie'], en)}',
                               style: const TextStyle(fontSize: 12),
                             ),
                             trailing: Row(
@@ -209,15 +288,19 @@ class _CourseTileState extends State<_CourseTile> {
                                 if (type == 'quiz')
                                   IconButton(
                                     icon: const Icon(Icons.quiz, size: 18),
-                                    tooltip: en ? 'Quiz questions' : 'Questions du QCM',
+                                    tooltip: en
+                                        ? 'Quiz questions'
+                                        : 'Questions du QCM',
                                     onPressed: () {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => AdminQuizQuestionsPage(
+                                          builder: (_) =>
+                                              AdminQuizQuestionsPage(
                                             courseId: widget.courseId,
                                             lessonId: d.id,
-                                            lessonTitle: data['titre'] ?? 'QCM',
+                                            lessonTitle:
+                                                data['titre'] ?? 'QCM',
                                           ),
                                         ),
                                       );
@@ -232,7 +315,8 @@ class _CourseTileState extends State<_CourseTile> {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete, size: 18, color: Colors.red),
+                                  icon: const Icon(Icons.delete,
+                                      size: 18, color: Colors.red),
                                   onPressed: () => _confirmDelete(d.reference),
                                 ),
                               ],
@@ -283,7 +367,8 @@ class _CourseTileState extends State<_CourseTile> {
 
     final titreCtrl = TextEditingController(text: existing?['titre'] ?? '');
     final urlCtrl = TextEditingController(text: existing?['url'] ?? '');
-    final ordreCtrl = TextEditingController(text: (existing?['ordre'] ?? 1).toString());
+    final ordreCtrl =
+        TextEditingController(text: (existing?['ordre'] ?? 1).toString());
 
     String type = existing?['type'] ?? 'video';
     String niveau = existing?['niveau'] ?? 'Débutant';
@@ -298,7 +383,17 @@ class _CourseTileState extends State<_CourseTile> {
           Future<void> pickAndUpload() async {
             final result = await FilePicker.platform.pickFiles(
               type: FileType.custom,
-              allowedExtensions: ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'mp4', 'mov', 'webm', 'mkv'],
+              allowedExtensions: [
+                'jpg',
+                'jpeg',
+                'png',
+                'gif',
+                'pdf',
+                'mp4',
+                'mov',
+                'webm',
+                'mkv'
+              ],
               withData: true,
             );
             if (result == null || result.files.single.bytes == null) return;
@@ -308,7 +403,8 @@ class _CourseTileState extends State<_CourseTile> {
               uploadedName = file.name;
             });
             try {
-              final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+              final uri = Uri.parse(
+                  'https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
               final req = http.MultipartRequest('POST', uri);
               req.fields['upload_preset'] = uploadPreset;
               req.files.add(http.MultipartFile.fromBytes(
@@ -316,9 +412,12 @@ class _CourseTileState extends State<_CourseTile> {
                 file.bytes!,
                 filename: file.name,
               ));
-              final streamed = await req.send().timeout(const Duration(seconds: 180));
+              final streamed =
+                  await req.send().timeout(const Duration(seconds: 180));
               final resp = await http.Response.fromStream(streamed);
-              if (resp.statusCode != 200) throw Exception('HTTP ${resp.statusCode}');
+              if (resp.statusCode != 200) {
+                throw Exception('HTTP ${resp.statusCode}');
+              }
               final data = jsonDecode(resp.body);
               urlCtrl.text = data['secure_url'] as String;
               setS(() => uploading = false);
@@ -326,13 +425,16 @@ class _CourseTileState extends State<_CourseTile> {
               setS(() => uploading = false);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Upload failed: $e'), backgroundColor: Colors.red),
+                  SnackBar(
+                      content: Text('Upload failed: $e'),
+                      backgroundColor: Colors.red),
                 );
               }
             }
           }
 
-          final needsMedia = type == 'video' || type == 'pdf' || type == 'image';
+          final needsMedia =
+              type == 'video' || type == 'pdf' || type == 'image';
 
           return AlertDialog(
             title: Text(
@@ -345,50 +447,65 @@ class _CourseTileState extends State<_CourseTile> {
                 children: [
                   TextField(
                     controller: titreCtrl,
-                    decoration: InputDecoration(labelText: en ? 'Title' : 'Titre'),
+                    decoration: InputDecoration(
+                        labelText: en ? 'Title' : 'Titre'),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     value: type,
                     items: [
-                      DropdownMenuItem(value: 'video', child: Text(en ? 'Video' : 'Vidéo')),
-                      DropdownMenuItem(value: 'pdf', child: const Text('PDF')),
-                      DropdownMenuItem(value: 'image', child: const Text('Image')),
                       DropdownMenuItem(
-                          value: 'exercise', child: Text(en ? 'Exercise' : 'Exercice')),
+                          value: 'video', child: Text(en ? 'Video' : 'Vidéo')),
+                      DropdownMenuItem(value: 'pdf', child: const Text('PDF')),
+                      DropdownMenuItem(
+                          value: 'image', child: const Text('Image')),
+                      DropdownMenuItem(
+                          value: 'exercise',
+                          child: Text(en ? 'Exercise' : 'Exercice')),
                       DropdownMenuItem(value: 'quiz', child: const Text('QCM')),
                     ],
                     onChanged: (v) => setS(() => type = v!),
-                    decoration: InputDecoration(labelText: en ? 'Type' : 'Type'),
+                    decoration:
+                        InputDecoration(labelText: en ? 'Type' : 'Type'),
                   ),
                   DropdownButtonFormField<String>(
                     value: niveau,
                     items: [
-                      DropdownMenuItem(value: 'Débutant', child: Text(en ? 'Beginner' : 'Débutant')),
+                      DropdownMenuItem(
+                          value: 'Débutant',
+                          child: Text(en ? 'Beginner' : 'Débutant')),
                       DropdownMenuItem(
                           value: 'Intermédiaire',
                           child: Text(en ? 'Intermediate' : 'Intermédiaire')),
                       DropdownMenuItem(value: 'Pro', child: const Text('Pro')),
                     ],
                     onChanged: (v) => setS(() => niveau = v!),
-                    decoration: InputDecoration(labelText: en ? 'Level' : 'Niveau'),
+                    decoration:
+                        InputDecoration(labelText: en ? 'Level' : 'Niveau'),
                   ),
                   DropdownButtonFormField<String>(
                     value: categorie,
                     items: [
-                      DropdownMenuItem(value: 'Theorie', child: Text(en ? 'Theory' : 'Théorie')),
                       DropdownMenuItem(
-                          value: 'Exercices', child: Text(en ? 'Exercises' : 'Exercices')),
+                          value: 'Theorie',
+                          child: Text(en ? 'Theory' : 'Théorie')),
                       DropdownMenuItem(
-                          value: 'Evaluation', child: Text(en ? 'Assessment (Quiz)' : 'Évaluation (QCM)')),
+                          value: 'Exercices',
+                          child: Text(en ? 'Exercises' : 'Exercices')),
+                      DropdownMenuItem(
+                          value: 'Evaluation',
+                          child: Text(
+                              en ? 'Assessment (Quiz)' : 'Évaluation (QCM)')),
                     ],
                     onChanged: (v) => setS(() => categorie = v!),
-                    decoration: InputDecoration(labelText: en ? 'Category' : 'Catégorie'),
+                    decoration: InputDecoration(
+                        labelText: en ? 'Category' : 'Catégorie'),
                   ),
                   TextField(
                     controller: ordreCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: en ? 'Order (number)' : 'Ordre (numéro)'),
+                    decoration: InputDecoration(
+                        labelText: en ? 'Order (number)' : 'Ordre (numéro)'),
                   ),
                   if (needsMedia) ...[
                     const SizedBox(height: 12),
@@ -412,7 +529,8 @@ class _CourseTileState extends State<_CourseTile> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle, color: Colors.green, size: 16),
+                            const Icon(Icons.check_circle,
+                                color: Colors.green, size: 16),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
@@ -496,12 +614,15 @@ class _CourseTileState extends State<_CourseTile> {
                         if (lessonId == null) {
                           await ref.add(payload);
                         } else {
-                          await ref.doc(lessonId).set(payload, SetOptions(merge: true));
+                          await ref
+                              .doc(lessonId)
+                              .set(payload, SetOptions(merge: true));
                         }
                         if (context.mounted) Navigator.pop(context);
                       },
-                child: Text(
-                    lessonId == null ? (en ? 'Add' : 'Ajouter') : (en ? 'Save' : 'Enregistrer')),
+                child: Text(lessonId == null
+                    ? (en ? 'Add' : 'Ajouter')
+                    : (en ? 'Save' : 'Enregistrer')),
               ),
             ],
           );
