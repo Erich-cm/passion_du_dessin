@@ -2,6 +2,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/xp_service.dart';
+import '../services/theme_service.dart';
 
 class QuizPage extends StatefulWidget {
   final String quizTitle;
@@ -127,31 +128,39 @@ class _QuizPageState extends State<QuizPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.quizTitle),
-        backgroundColor: const Color(0xFF005A9C),
-        foregroundColor: Colors.white,
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _questions.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24.0),
-                    child: Text(
-                      'Aucune question pour ce QCM pour le moment.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                )
-              : _isFinished
-                  ? _buildResultScreen()
-                  : _buildQuestionScreen(),
+    return ValueListenableBuilder<String>(
+      valueListenable: ThemeService.language,
+      builder: (context, lang, _) {
+        final en = lang == 'en';
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(widget.quizTitle),
+            backgroundColor: const Color(0xFF005A9C),
+            foregroundColor: Colors.white,
+          ),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _questions.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Text(
+                          en
+                              ? 'No questions for this quiz yet.'
+                              : 'Aucune question pour ce QCM pour le moment.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  : _isFinished
+                      ? _buildResultScreen(en)
+                      : _buildQuestionScreen(en),
+        );
+      },
     );
   }
 
-  Widget _buildQuestionScreen() {
+  Widget _buildQuestionScreen(bool en) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final question = _questions[_currentIndex];
     final double progress = (_currentIndex + 1) / _questions.length;
@@ -162,7 +171,9 @@ class _QuizPageState extends State<QuizPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Question ${_currentIndex + 1} / ${_questions.length}',
+            en
+                ? 'Question ${_currentIndex + 1} / ${_questions.length}'
+                : 'Question ${_currentIndex + 1} / ${_questions.length}',
             style: const TextStyle(
                 color: Colors.grey, fontWeight: FontWeight.bold),
           ),
@@ -185,7 +196,8 @@ class _QuizPageState extends State<QuizPage> {
             final bool answered = _selectedIndex != null;
 
             Color cardColor = isDark ? Colors.grey[850]! : Colors.white;
-            Color borderColor = isDark ? Colors.grey.shade700 : Colors.grey.shade300;
+            Color borderColor =
+                isDark ? Colors.grey.shade700 : Colors.grey.shade300;
             Color textColor = isDark ? Colors.white : Colors.black87;
 
             if (answered) {
@@ -196,16 +208,16 @@ class _QuizPageState extends State<QuizPage> {
                 borderColor = Colors.green;
                 textColor = isDark ? Colors.white : Colors.green[900]!;
               } else if (isSelected && !isCorrect) {
-                cardColor = isDark
-                    ? Colors.red.withOpacity(0.25)
-                    : Colors.red.shade50;
+                cardColor =
+                    isDark ? Colors.red.withOpacity(0.25) : Colors.red.shade50;
                 borderColor = Colors.red;
                 textColor = isDark ? Colors.white : Colors.red[900]!;
               } else if (!isSelected && isCorrect) {
                 cardColor = isDark
                     ? Colors.green.withOpacity(0.12)
                     : Colors.green.shade50.withOpacity(0.5);
-                borderColor = isDark ? Colors.green.shade400 : Colors.green.shade300;
+                borderColor =
+                    isDark ? Colors.green.shade400 : Colors.green.shade300;
                 textColor = isDark ? Colors.white : Colors.green[900]!;
               }
             }
@@ -261,8 +273,8 @@ class _QuizPageState extends State<QuizPage> {
             ),
             child: Text(
               _currentIndex == _questions.length - 1
-                  ? 'Voir mon résultat'
-                  : 'Question suivante',
+                  ? (en ? 'See my result' : 'Voir mon résultat')
+                  : (en ? 'Next question' : 'Question suivante'),
               style: const TextStyle(fontSize: 16),
             ),
           ),
@@ -271,7 +283,7 @@ class _QuizPageState extends State<QuizPage> {
     );
   }
 
-  Widget _buildResultScreen() {
+  Widget _buildResultScreen(bool en) {
     final int seuil = (_questions.length * 0.6).ceil();
     final bool reussi = _score >= seuil;
 
@@ -288,19 +300,27 @@ class _QuizPageState extends State<QuizPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              reussi ? 'Félicitations !' : 'Presque !',
+              reussi
+                  ? (en ? 'Congratulations!' : 'Félicitations !')
+                  : (en ? 'Almost!' : 'Presque !'),
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              'Votre score : $_score / ${_questions.length}',
+              en
+                  ? 'Your score: $_score / ${_questions.length}'
+                  : 'Votre score : $_score / ${_questions.length}',
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
               reussi
-                  ? 'Vous avez validé ce QCM.'
-                  : 'Il faut au moins $seuil bonnes réponses pour valider. Réessayez !',
+                  ? (en
+                      ? 'You passed this quiz.'
+                      : 'Vous avez validé ce QCM.')
+                  : (en
+                      ? 'At least $seuil correct answers are required. Try again!'
+                      : 'Il faut au moins $seuil bonnes réponses pour valider. Réessayez !'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey, fontSize: 16),
             ),
@@ -316,8 +336,10 @@ class _QuizPageState extends State<QuizPage> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Retour aux leçons',
-                    style: TextStyle(fontSize: 16)),
+                child: Text(
+                  en ? 'Back to lessons' : 'Retour aux leçons',
+                  style: const TextStyle(fontSize: 16),
+                ),
               ),
             ),
           ],

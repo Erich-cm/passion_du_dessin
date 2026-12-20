@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'video_player_page.dart';
 import 'quiz_page.dart';
 import 'exercise_page.dart';
+import '../services/theme_service.dart';
 
 class CourseDetailsPage extends StatelessWidget {
   final String courseTitle;
@@ -39,14 +40,14 @@ class CourseDetailsPage extends StatelessWidget {
     }
   }
 
-  String _categoryLabel(String cat) {
+  String _categoryLabel(String cat, bool en) {
     switch (cat) {
       case 'Theorie':
-        return 'Théorie (Cours & PDF)';
+        return en ? 'Theory (Courses & PDF)' : 'Théorie (Cours & PDF)';
       case 'Exercices':
-        return 'Exercices pratiques';
+        return en ? 'Practical exercises' : 'Exercices pratiques';
       default:
-        return 'Évaluation (QCM)';
+        return en ? 'Assessment (Quiz)' : 'Évaluation (QCM)';
     }
   }
 
@@ -61,78 +62,102 @@ class CourseDetailsPage extends StatelessWidget {
     }
   }
 
+  String _levelLabel(String niveau, bool en) {
+    if (!en) return 'Niveau : $niveau';
+    if (niveau == 'Débutant') return 'Level: Beginner';
+    if (niveau == 'Intermédiaire') return 'Level: Intermediate';
+    return 'Level: Pro';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(courseTitle),
-        backgroundColor: const Color(0xFF005A9C),
-        foregroundColor: Colors.white,
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('courses')
-            .doc(courseId)
-            .collection('lessons')
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24.0),
-                child: Text(
-                  'Aucune leçon pour ce cours pour le moment.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
+    return ValueListenableBuilder<String>(
+      valueListenable: ThemeService.language,
+      builder: (context, lang, _) {
+        final en = lang == 'en';
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(courseTitle),
+            backgroundColor: const Color(0xFF005A9C),
+            foregroundColor: Colors.white,
+          ),
+          body: StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('courses')
+                .doc(courseId)
+                .collection('lessons')
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Text(
+                      en
+                          ? 'No lessons for this course yet.'
+                          : 'Aucune leçon pour ce cours pour le moment.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
+              }
 
-          final lessonsWithId = snapshot.data!.docs.map((d) {
-            final data = d.data() as Map<String, dynamic>;
-            return {'id': d.id, ...data};
-          }).toList()
-            ..sort((a, b) => (a['ordre'] ?? 0).compareTo(b['ordre'] ?? 0));
+              final lessonsWithId = snapshot.data!.docs.map((d) {
+                final data = d.data() as Map<String, dynamic>;
+                return {'id': d.id, ...data};
+              }).toList()
+                ..sort((a, b) =>
+                    (a['ordre'] ?? 0).compareTo(b['ordre'] ?? 0));
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final level in _levelOrder) ...[
-                  if (lessonsWithId.any((l) => l['niveau'] == level)) ...[
-                    _buildLevelHeader('Niveau : $level', _levelColor(level)),
-                    for (final cat in ['Theorie', 'Exercices', 'Evaluation']) ...[
-                      if (lessonsWithId.any((l) =>
-                          l['niveau'] == level && l['categorie'] == cat)) ...[
-                        _buildSubCategoryHeader(
-                          _categoryLabel(cat),
-                          _categoryIcon(cat),
-                          _categoryColor(cat),
-                        ),
-                        for (final lesson in lessonsWithId.where((l) =>
-                            l['niveau'] == level && l['categorie'] == cat)) ...[
-                          _buildLessonTile(
-                            context,
-                            lessonId: lesson['id'],
-                            title: lesson['titre'] ?? 'Leçon',
-                            type: lesson['type'] ?? 'video',
-                            url: lesson['url'],
-                          ),
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final level in _levelOrder) ...[
+                      if (lessonsWithId.any((l) => l['niveau'] == level)) ...[
+                        _buildLevelHeader(
+                            _levelLabel(level, en), _levelColor(level)),
+                        for (final cat in [
+                          'Theorie',
+                          'Exercices',
+                          'Evaluation'
+                        ]) ...[
+                          if (lessonsWithId.any((l) =>
+                              l['niveau'] == level &&
+                              l['categorie'] == cat)) ...[
+                            _buildSubCategoryHeader(
+                              _categoryLabel(cat, en),
+                              _categoryIcon(cat),
+                              _categoryColor(cat),
+                            ),
+                            for (final lesson in lessonsWithId.where((l) =>
+                                l['niveau'] == level &&
+                                l['categorie'] == cat)) ...[
+                              _buildLessonTile(
+                                context,
+                                lessonId: lesson['id'],
+                                title: lesson['titre'] ?? 'Lesson',
+                                type: lesson['type'] ?? 'video',
+                                url: lesson['url'],
+                                en: en,
+                              ),
+                            ],
+                          ],
                         ],
+                        const SizedBox(height: 24),
                       ],
                     ],
-                    const SizedBox(height: 24),
                   ],
-                ],
-              ],
-            ),
-          );
-        },
-      ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -183,6 +208,7 @@ class CourseDetailsPage extends StatelessWidget {
     required String title,
     required String type,
     String? url,
+    required bool en,
   }) {
     IconData icon;
     Color color;
@@ -192,32 +218,32 @@ class CourseDetailsPage extends StatelessWidget {
       case 'video':
         icon = Icons.play_circle_fill;
         color = Colors.redAccent;
-        subtitle = 'Vidéo';
+        subtitle = en ? 'Video' : 'Vidéo';
         break;
       case 'pdf':
         icon = Icons.picture_as_pdf;
         color = Colors.blueAccent;
-        subtitle = 'Document PDF';
+        subtitle = en ? 'PDF document' : 'Document PDF';
         break;
       case 'image':
         icon = Icons.image;
         color = Colors.teal;
-        subtitle = 'Image';
+        subtitle = en ? 'Image' : 'Image';
         break;
       case 'exercise':
         icon = Icons.assignment;
         color = Colors.purple;
-        subtitle = 'Exercice pratique';
+        subtitle = en ? 'Practical exercise' : 'Exercice pratique';
         break;
       case 'quiz':
         icon = Icons.quiz;
         color = Colors.teal;
-        subtitle = 'QCM (Quiz)';
+        subtitle = en ? 'Quiz' : 'QCM (Quiz)';
         break;
       default:
         icon = Icons.insert_drive_file;
         color = Colors.grey;
-        subtitle = 'Fichier';
+        subtitle = en ? 'File' : 'Fichier';
     }
 
     return Card(
