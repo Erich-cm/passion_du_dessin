@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/theme_service.dart';
 
 class AdminQuizQuestionsPage extends StatelessWidget {
   final String courseId;
@@ -23,49 +24,56 @@ class AdminQuizQuestionsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Questions • $lessonTitle'),
-        backgroundColor: const Color(0xFF005A9C),
-        foregroundColor: Colors.white,
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF005A9C),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Ajouter une question'),
-        onPressed: () => _openQuestionForm(context),
-      ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _questionsRef.orderBy('ordre').snapshots(),
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final docs = snap.data?.docs ?? [];
-          if (docs.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Aucune question pour ce QCM.\nAppuie sur « Ajouter une question ».',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
-                ),
-              ),
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-            itemCount: docs.length,
-            itemBuilder: (context, i) {
-              final doc = docs[i];
-              final data = doc.data();
-              return _questionCard(context, doc, data, i + 1);
+    return ValueListenableBuilder<String>(
+      valueListenable: ThemeService.language,
+      builder: (context, lang, _) {
+        final en = lang == 'en';
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(en ? 'Questions • $lessonTitle' : 'Questions • $lessonTitle'),
+            backgroundColor: const Color(0xFF005A9C),
+            foregroundColor: Colors.white,
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: const Color(0xFF005A9C),
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.add),
+            label: Text(en ? 'Add a question' : 'Ajouter une question'),
+            onPressed: () => _openQuestionForm(context, en: en),
+          ),
+          body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: _questionsRef.orderBy('ordre').snapshots(),
+            builder: (context, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final docs = snap.data?.docs ?? [];
+              if (docs.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      en
+                          ? 'No questions for this quiz yet.\nTap "Add a question".'
+                          : 'Aucune question pour ce QCM.\nAppuie sur « Ajouter une question ».',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.grey),
+                    ),
+                  ),
+                );
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                itemCount: docs.length,
+                itemBuilder: (context, i) {
+                  final doc = docs[i];
+                  return _questionCard(context, doc, doc.data(), i + 1, en);
+                },
+              );
             },
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -74,6 +82,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
     Map<String, dynamic> data,
     int index,
+    bool en,
   ) {
     final question = data['question'] as String? ?? '';
     final options = List<String>.from(data['options'] ?? []);
@@ -94,33 +103,23 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                 CircleAvatar(
                   radius: 14,
                   backgroundColor: const Color(0xFF005A9C),
-                  child: Text(
-                    '$ordre',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold),
-                  ),
+                  child: Text('$ordre',
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    question,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
+                  child: Text(question,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 ),
                 IconButton(
                   icon: const Icon(Icons.edit, size: 20),
-                  onPressed: () => _openQuestionForm(
-                    context,
-                    questionId: doc.id,
-                    existing: data,
-                  ),
+                  onPressed: () =>
+                      _openQuestionForm(context, questionId: doc.id, existing: data, en: en),
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                  onPressed: () => _confirmDelete(context, doc.reference),
+                  onPressed: () => _confirmDelete(context, doc.reference, en),
                 ),
               ],
             ),
@@ -133,9 +132,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      isCorrect
-                          ? Icons.check_circle
-                          : Icons.radio_button_unchecked,
+                      isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
                       size: 18,
                       color: isCorrect ? Colors.green : Colors.grey,
                     ),
@@ -145,8 +142,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                         '$letter. ${options[i]}',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight:
-                              isCorrect ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: isCorrect ? FontWeight.bold : FontWeight.normal,
                           color: isCorrect ? Colors.green[700] : null,
                         ),
                       ),
@@ -162,15 +158,15 @@ class AdminQuizQuestionsPage extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, DocumentReference ref) async {
+      BuildContext context, DocumentReference ref, bool en) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Supprimer cette question ?'),
+        title: Text(en ? 'Delete this question?' : 'Supprimer cette question ?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
+            child: Text(en ? 'Cancel' : 'Annuler'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -178,7 +174,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Supprimer'),
+            child: Text(en ? 'Delete' : 'Supprimer'),
           ),
         ],
       ),
@@ -190,6 +186,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
     BuildContext context, {
     String? questionId,
     Map<String, dynamic>? existing,
+    required bool en,
   }) async {
     final qCtrl = TextEditingController(text: existing?['question'] ?? '');
     final optCtrls = List.generate(4, (i) {
@@ -209,14 +206,16 @@ class AdminQuizQuestionsPage extends StatelessWidget {
         builder: (context, setS) {
           return AlertDialog(
             title: Text(
-                questionId == null ? 'Nouvelle question' : 'Modifier la question'),
+                questionId == null
+                    ? (en ? 'New question' : 'Nouvelle question')
+                    : (en ? 'Edit question' : 'Modifier la question')),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     controller: qCtrl,
-                    decoration: const InputDecoration(labelText: 'Question'),
+                    decoration: InputDecoration(labelText: en ? 'Question' : 'Question'),
                     maxLines: 2,
                   ),
                   const SizedBox(height: 8),
@@ -227,7 +226,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                       child: TextField(
                         controller: optCtrls[i],
                         decoration: InputDecoration(
-                          labelText: 'Option $letter',
+                          labelText: '${en ? 'Option' : 'Option'} $letter',
                           prefixIcon: IconButton(
                             icon: Icon(
                               correct == i
@@ -235,7 +234,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                                   : Icons.radio_button_unchecked,
                               color: correct == i ? Colors.green : Colors.grey,
                             ),
-                            tooltip: 'Bonne réponse',
+                            tooltip: en ? 'Correct answer' : 'Bonne réponse',
                             onPressed: () => setS(() => correct = i),
                           ),
                         ),
@@ -244,7 +243,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                   }),
                   const SizedBox(height: 4),
                   Text(
-                    'Bonne réponse : ${String.fromCharCode(65 + correct)}',
+                    '${en ? 'Correct answer' : 'Bonne réponse'} : ${String.fromCharCode(65 + correct)}',
                     style: const TextStyle(
                         color: Colors.green, fontWeight: FontWeight.bold),
                   ),
@@ -252,7 +251,8 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                   TextField(
                     controller: ordreCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Ordre (numéro)'),
+                    decoration: InputDecoration(
+                        labelText: en ? 'Order (number)' : 'Ordre (numéro)'),
                   ),
                 ],
               ),
@@ -260,7 +260,7 @@ class AdminQuizQuestionsPage extends StatelessWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Annuler'),
+                child: Text(en ? 'Cancel' : 'Annuler'),
               ),
               ElevatedButton(
                 onPressed: () async {
@@ -269,7 +269,10 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                   final options = optCtrls.map((c) => c.text.trim()).toList();
                   if (options.any((o) => o.isEmpty)) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Remplis les 4 options.')),
+                      SnackBar(
+                          content: Text(en
+                              ? 'Fill in all 4 options.'
+                              : 'Remplis les 4 options.')),
                     );
                     return;
                   }
@@ -289,7 +292,8 @@ class AdminQuizQuestionsPage extends StatelessWidget {
                   }
                   if (context.mounted) Navigator.pop(context);
                 },
-                child: Text(questionId == null ? 'Ajouter' : 'Enregistrer'),
+                child: Text(
+                    questionId == null ? (en ? 'Add' : 'Ajouter') : (en ? 'Save' : 'Enregistrer')),
               ),
             ],
           );

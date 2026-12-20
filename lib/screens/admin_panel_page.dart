@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import '../services/role_service.dart';
+import '../services/theme_service.dart';
 import 'admin_quiz_questions_page.dart';
 
 class AdminPanelPage extends StatelessWidget {
@@ -13,60 +14,64 @@ class AdminPanelPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
-      valueListenable: RoleService.role,
-      builder: (context, role, _) {
-        if (role != 'teacher' && role != 'admin') {
-          return Scaffold(
-            appBar: AppBar(
-              title: const Text('Accès refusé'),
-              backgroundColor: const Color(0xFF005A9C),
-              foregroundColor: Colors.white,
-            ),
-            body: const Center(child: Text('Réservé au formateur.')),
-          );
-        }
-
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Gestion des cours'),
-            backgroundColor: const Color(0xFF005A9C),
-            foregroundColor: Colors.white,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.add),
-                tooltip: 'Nouveau cours',
-                onPressed: () => _openCourseForm(context),
-              ),
-            ],
-          ),
-          body: StreamBuilder<QuerySnapshot>(
-            stream:
-                FirebaseFirestore.instance.collection('courses').snapshots(),
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (!snap.hasData || snap.data!.docs.isEmpty) {
-                return const Center(child: Text('Aucun cours.'));
-              }
-              final courses = snap.data!.docs;
-              return ListView.builder(
-                padding: const EdgeInsets.all(12),
-                itemCount: courses.length,
-                itemBuilder: (context, i) {
-                  final doc = courses[i];
-                  final data = doc.data() as Map<String, dynamic>;
-                  return _CourseTile(courseId: doc.id, data: data);
-                },
+      valueListenable: ThemeService.language,
+      builder: (context, lang, _) {
+        final en = lang == 'en';
+        return ValueListenableBuilder<String>(
+          valueListenable: RoleService.role,
+          builder: (context, role, __) {
+            if (role != 'teacher' && role != 'admin') {
+              return Scaffold(
+                appBar: AppBar(
+                  title: Text(en ? 'Access denied' : 'Accès refusé'),
+                  backgroundColor: const Color(0xFF005A9C),
+                  foregroundColor: Colors.white,
+                ),
+                body: Center(child: Text(en ? 'Teacher only.' : 'Réservé au formateur.')),
               );
-            },
-          ),
+            }
+            return Scaffold(
+              appBar: AppBar(
+                title: Text(en ? 'Course management' : 'Gestion des cours'),
+                backgroundColor: const Color(0xFF005A9C),
+                foregroundColor: Colors.white,
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.add),
+                    tooltip: en ? 'New course' : 'Nouveau cours',
+                    onPressed: () => _openCourseForm(context, en),
+                  ),
+                ],
+              ),
+              body: StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance.collection('courses').snapshots(),
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (!snap.hasData || snap.data!.docs.isEmpty) {
+                    return Center(child: Text(en ? 'No courses.' : 'Aucun cours.'));
+                  }
+                  final courses = snap.data!.docs;
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: courses.length,
+                    itemBuilder: (context, i) {
+                      final doc = courses[i];
+                      final data = doc.data() as Map<String, dynamic>;
+                      return _CourseTile(courseId: doc.id, data: data, en: en);
+                    },
+                  );
+                },
+              ),
+            );
+          },
         );
       },
     );
   }
 
-  Future<void> _openCourseForm(BuildContext context) async {
+  Future<void> _openCourseForm(BuildContext context, bool en) async {
     final titreCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     String niveau = 'Débutant';
@@ -75,35 +80,36 @@ class AdminPanelPage extends StatelessWidget {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, setS) => AlertDialog(
-          title: const Text('Nouveau cours'),
+          title: Text(en ? 'New course' : 'Nouveau cours'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: titreCtrl,
-                decoration: const InputDecoration(labelText: 'Titre du cours'),
+                decoration: InputDecoration(labelText: en ? 'Course title' : 'Titre du cours'),
               ),
               TextField(
                 controller: descCtrl,
-                decoration: const InputDecoration(labelText: 'Description'),
+                decoration: InputDecoration(labelText: en ? 'Description' : 'Description'),
               ),
               DropdownButtonFormField<String>(
                 value: niveau,
-                items: const [
-                  DropdownMenuItem(value: 'Débutant', child: Text('Débutant')),
+                items: [
+                  DropdownMenuItem(value: 'Débutant', child: Text(en ? 'Beginner' : 'Débutant')),
                   DropdownMenuItem(
-                      value: 'Intermédiaire', child: Text('Intermédiaire')),
-                  DropdownMenuItem(value: 'Pro', child: Text('Pro')),
+                      value: 'Intermédiaire',
+                      child: Text(en ? 'Intermediate' : 'Intermédiaire')),
+                  DropdownMenuItem(value: 'Pro', child: const Text('Pro')),
                 ],
                 onChanged: (v) => setS(() => niveau = v!),
-                decoration: const InputDecoration(labelText: 'Niveau'),
+                decoration: InputDecoration(labelText: en ? 'Level' : 'Niveau'),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler'),
+              child: Text(en ? 'Cancel' : 'Annuler'),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -117,7 +123,7 @@ class AdminPanelPage extends StatelessWidget {
                 });
                 if (context.mounted) Navigator.pop(context);
               },
-              child: const Text('Créer'),
+              child: Text(en ? 'Create' : 'Créer'),
             ),
           ],
         ),
@@ -129,7 +135,8 @@ class AdminPanelPage extends StatelessWidget {
 class _CourseTile extends StatefulWidget {
   final String courseId;
   final Map<String, dynamic> data;
-  const _CourseTile({required this.courseId, required this.data});
+  final bool en;
+  const _CourseTile({required this.courseId, required this.data, required this.en});
 
   @override
   State<_CourseTile> createState() => _CourseTileState();
@@ -140,6 +147,7 @@ class _CourseTileState extends State<_CourseTile> {
 
   @override
   Widget build(BuildContext context) {
+    final en = widget.en;
     final titre = widget.data['titre'] ?? widget.courseId;
     final desc = widget.data['description'] ?? '';
 
@@ -150,8 +158,7 @@ class _CourseTileState extends State<_CourseTile> {
         children: [
           ListTile(
             leading: const Icon(Icons.book, color: Color(0xFF005A9C)),
-            title: Text(titre,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(titre, style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: desc.isEmpty ? null : Text(desc),
             trailing: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
             onTap: () => setState(() => _expanded = !_expanded),
@@ -164,7 +171,7 @@ class _CourseTileState extends State<_CourseTile> {
                 children: [
                   OutlinedButton.icon(
                     icon: const Icon(Icons.add),
-                    label: const Text('Ajouter une leçon'),
+                    label: Text(en ? 'Add a lesson' : 'Ajouter une leçon'),
                     onPressed: () => _openLessonForm(context),
                   ),
                   const SizedBox(height: 8),
@@ -179,10 +186,10 @@ class _CourseTileState extends State<_CourseTile> {
                       if (!snap.hasData) return const SizedBox.shrink();
                       final docs = snap.data!.docs;
                       if (docs.isEmpty) {
-                        return const Padding(
-                          padding: EdgeInsets.all(8.0),
-                          child: Text('Aucune leçon.',
-                              style: TextStyle(color: Colors.grey)),
+                        return Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Text(en ? 'No lessons.' : 'Aucune leçon.',
+                              style: const TextStyle(color: Colors.grey)),
                         );
                       }
                       return Column(
@@ -191,7 +198,7 @@ class _CourseTileState extends State<_CourseTile> {
                           final type = data['type'] ?? 'video';
                           return ListTile(
                             dense: true,
-                            title: Text(data['titre'] ?? 'Leçon'),
+                            title: Text(data['titre'] ?? (en ? 'Lesson' : 'Leçon')),
                             subtitle: Text(
                               '${data['niveau']} · $type · ${data['categorie']}',
                               style: const TextStyle(fontSize: 12),
@@ -202,13 +209,12 @@ class _CourseTileState extends State<_CourseTile> {
                                 if (type == 'quiz')
                                   IconButton(
                                     icon: const Icon(Icons.quiz, size: 18),
-                                    tooltip: 'Questions du QCM',
+                                    tooltip: en ? 'Quiz questions' : 'Questions du QCM',
                                     onPressed: () {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) =>
-                                              AdminQuizQuestionsPage(
+                                          builder: (_) => AdminQuizQuestionsPage(
                                             courseId: widget.courseId,
                                             lessonId: d.id,
                                             lessonTitle: data['titre'] ?? 'QCM',
@@ -226,8 +232,7 @@ class _CourseTileState extends State<_CourseTile> {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete,
-                                      size: 18, color: Colors.red),
+                                  icon: const Icon(Icons.delete, size: 18, color: Colors.red),
                                   onPressed: () => _confirmDelete(d.reference),
                                 ),
                               ],
@@ -246,14 +251,15 @@ class _CourseTileState extends State<_CourseTile> {
   }
 
   Future<void> _confirmDelete(DocumentReference ref) async {
+    final en = widget.en;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Supprimer cette leçon ?'),
+        title: Text(en ? 'Delete this lesson?' : 'Supprimer cette leçon ?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
+            child: Text(en ? 'Cancel' : 'Annuler'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -261,7 +267,7 @@ class _CourseTileState extends State<_CourseTile> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Supprimer'),
+            child: Text(en ? 'Delete' : 'Supprimer'),
           ),
         ],
       ),
@@ -273,11 +279,11 @@ class _CourseTileState extends State<_CourseTile> {
       {String? lessonId, Map<String, dynamic>? existing}) async {
     const cloudName = 'h4jkb7ro';
     const uploadPreset = 'passion_dessin_preset';
+    final en = widget.en;
 
     final titreCtrl = TextEditingController(text: existing?['titre'] ?? '');
     final urlCtrl = TextEditingController(text: existing?['url'] ?? '');
-    final ordreCtrl =
-        TextEditingController(text: (existing?['ordre'] ?? 1).toString());
+    final ordreCtrl = TextEditingController(text: (existing?['ordre'] ?? 1).toString());
 
     String type = existing?['type'] ?? 'video';
     String niveau = existing?['niveau'] ?? 'Débutant';
@@ -292,17 +298,7 @@ class _CourseTileState extends State<_CourseTile> {
           Future<void> pickAndUpload() async {
             final result = await FilePicker.platform.pickFiles(
               type: FileType.custom,
-              allowedExtensions: [
-                'jpg',
-                'jpeg',
-                'png',
-                'gif',
-                'pdf',
-                'mp4',
-                'mov',
-                'webm',
-                'mkv'
-              ],
+              allowedExtensions: ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'mp4', 'mov', 'webm', 'mkv'],
               withData: true,
             );
             if (result == null || result.files.single.bytes == null) return;
@@ -312,8 +308,7 @@ class _CourseTileState extends State<_CourseTile> {
               uploadedName = file.name;
             });
             try {
-              final uri = Uri.parse(
-                  'https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+              final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
               final req = http.MultipartRequest('POST', uri);
               req.fields['upload_preset'] = uploadPreset;
               req.files.add(http.MultipartFile.fromBytes(
@@ -321,88 +316,79 @@ class _CourseTileState extends State<_CourseTile> {
                 file.bytes!,
                 filename: file.name,
               ));
-              final streamed =
-                  await req.send().timeout(const Duration(seconds: 180));
+              final streamed = await req.send().timeout(const Duration(seconds: 180));
               final resp = await http.Response.fromStream(streamed);
-              if (resp.statusCode != 200) {
-                throw Exception('HTTP ${resp.statusCode}');
-              }
+              if (resp.statusCode != 200) throw Exception('HTTP ${resp.statusCode}');
               final data = jsonDecode(resp.body);
-              final url = data['secure_url'] as String;
-              urlCtrl.text = url;
+              urlCtrl.text = data['secure_url'] as String;
               setS(() => uploading = false);
             } catch (e) {
               setS(() => uploading = false);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                      content: Text('Échec upload : $e'),
-                      backgroundColor: Colors.red),
+                  SnackBar(content: Text('Upload failed: $e'), backgroundColor: Colors.red),
                 );
               }
             }
           }
 
-          final bool needsMedia =
-              type == 'video' || type == 'pdf' || type == 'image';
+          final needsMedia = type == 'video' || type == 'pdf' || type == 'image';
 
           return AlertDialog(
-            title:
-                Text(lessonId == null ? 'Nouvelle leçon' : 'Modifier la leçon'),
+            title: Text(
+                lessonId == null
+                    ? (en ? 'New lesson' : 'Nouvelle leçon')
+                    : (en ? 'Edit lesson' : 'Modifier la leçon')),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     controller: titreCtrl,
-                    decoration: const InputDecoration(labelText: 'Titre'),
+                    decoration: InputDecoration(labelText: en ? 'Title' : 'Titre'),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     value: type,
-                    items: const [
-                      DropdownMenuItem(value: 'video', child: Text('Vidéo')),
-                      DropdownMenuItem(value: 'pdf', child: Text('PDF')),
-                      DropdownMenuItem(value: 'image', child: Text('Image')),
+                    items: [
+                      DropdownMenuItem(value: 'video', child: Text(en ? 'Video' : 'Vidéo')),
+                      DropdownMenuItem(value: 'pdf', child: const Text('PDF')),
+                      DropdownMenuItem(value: 'image', child: const Text('Image')),
                       DropdownMenuItem(
-                          value: 'exercise', child: Text('Exercice')),
-                      DropdownMenuItem(value: 'quiz', child: Text('QCM')),
+                          value: 'exercise', child: Text(en ? 'Exercise' : 'Exercice')),
+                      DropdownMenuItem(value: 'quiz', child: const Text('QCM')),
                     ],
                     onChanged: (v) => setS(() => type = v!),
-                    decoration: const InputDecoration(labelText: 'Type'),
+                    decoration: InputDecoration(labelText: en ? 'Type' : 'Type'),
                   ),
                   DropdownButtonFormField<String>(
                     value: niveau,
-                    items: const [
-                      DropdownMenuItem(
-                          value: 'Débutant', child: Text('Débutant')),
+                    items: [
+                      DropdownMenuItem(value: 'Débutant', child: Text(en ? 'Beginner' : 'Débutant')),
                       DropdownMenuItem(
                           value: 'Intermédiaire',
-                          child: Text('Intermédiaire')),
-                      DropdownMenuItem(value: 'Pro', child: Text('Pro')),
+                          child: Text(en ? 'Intermediate' : 'Intermédiaire')),
+                      DropdownMenuItem(value: 'Pro', child: const Text('Pro')),
                     ],
                     onChanged: (v) => setS(() => niveau = v!),
-                    decoration: const InputDecoration(labelText: 'Niveau'),
+                    decoration: InputDecoration(labelText: en ? 'Level' : 'Niveau'),
                   ),
                   DropdownButtonFormField<String>(
                     value: categorie,
-                    items: const [
+                    items: [
+                      DropdownMenuItem(value: 'Theorie', child: Text(en ? 'Theory' : 'Théorie')),
                       DropdownMenuItem(
-                          value: 'Theorie', child: Text('Théorie')),
+                          value: 'Exercices', child: Text(en ? 'Exercises' : 'Exercices')),
                       DropdownMenuItem(
-                          value: 'Exercices', child: Text('Exercices')),
-                      DropdownMenuItem(
-                          value: 'Evaluation',
-                          child: Text('Évaluation (QCM)')),
+                          value: 'Evaluation', child: Text(en ? 'Assessment (Quiz)' : 'Évaluation (QCM)')),
                     ],
                     onChanged: (v) => setS(() => categorie = v!),
-                    decoration: const InputDecoration(labelText: 'Catégorie'),
+                    decoration: InputDecoration(labelText: en ? 'Category' : 'Catégorie'),
                   ),
                   TextField(
                     controller: ordreCtrl,
                     keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Ordre (numéro)'),
+                    decoration: InputDecoration(labelText: en ? 'Order (number)' : 'Ordre (numéro)'),
                   ),
                   if (needsMedia) ...[
                     const SizedBox(height: 12),
@@ -416,16 +402,17 @@ class _CourseTileState extends State<_CourseTile> {
                             )
                           : const Icon(Icons.upload_file),
                       label: Text(uploading
-                          ? 'Téléversement...'
-                          : 'Choisir un fichier (vidéo, PDF, image)'),
+                          ? (en ? 'Uploading...' : 'Téléversement...')
+                          : (en
+                              ? 'Choose a file (video, PDF, image)'
+                              : 'Choisir un fichier (vidéo, PDF, image)')),
                     ),
                     if (uploadedName != null && !uploading)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle,
-                                color: Colors.green, size: 16),
+                            const Icon(Icons.check_circle, color: Colors.green, size: 16),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
@@ -441,25 +428,30 @@ class _CourseTileState extends State<_CourseTile> {
                     TextField(
                       controller: urlCtrl,
                       decoration: InputDecoration(
-                        labelText:
-                            'URL ${type == 'video' ? 'vidéo' : (type == 'pdf' ? 'PDF' : 'image')} (auto ou manuelle)',
+                        labelText: en
+                            ? '${type == 'video' ? 'Video' : (type == 'pdf' ? 'PDF' : 'Image')} URL (auto or manual)'
+                            : 'URL ${type == 'video' ? 'vidéo' : (type == 'pdf' ? 'PDF' : 'image')} (auto ou manuelle)',
                       ),
                     ),
                   ],
                   if (type == 'exercise')
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8.0),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
                       child: Text(
-                        'L\'étudiant enverra une image ou un PDF.',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                        en
+                            ? 'The student will submit an image or a PDF.'
+                            : 'L\'étudiant enverra une image ou un PDF.',
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ),
                   if (type == 'quiz')
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8.0),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
                       child: Text(
-                        'Après enregistrement, clique sur l\'icône QCM pour ajouter les questions.',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                        en
+                            ? 'After saving, click the quiz icon to add questions.'
+                            : 'Après enregistrement, clique sur l\'icône QCM pour ajouter les questions.',
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ),
                 ],
@@ -468,7 +460,7 @@ class _CourseTileState extends State<_CourseTile> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Annuler'),
+                child: Text(en ? 'Cancel' : 'Annuler'),
               ),
               ElevatedButton(
                 onPressed: uploading
@@ -480,13 +472,13 @@ class _CourseTileState extends State<_CourseTile> {
                         final url = urlCtrl.text.trim();
                         if (needsMedia && url.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content:
-                                    Text('Choisis un fichier ou colle une URL.')),
+                            SnackBar(
+                                content: Text(en
+                                    ? 'Choose a file or paste a URL.'
+                                    : 'Choisis un fichier ou colle une URL.')),
                           );
                           return;
                         }
-
                         final payload = <String, dynamic>{
                           'titre': titre,
                           'type': type,
@@ -494,9 +486,7 @@ class _CourseTileState extends State<_CourseTile> {
                           'categorie': categorie,
                           'ordre': ordre,
                         };
-                        if (needsMedia && url.isNotEmpty) {
-                          payload['url'] = url;
-                        }
+                        if (needsMedia && url.isNotEmpty) payload['url'] = url;
 
                         final ref = FirebaseFirestore.instance
                             .collection('courses')
@@ -506,14 +496,12 @@ class _CourseTileState extends State<_CourseTile> {
                         if (lessonId == null) {
                           await ref.add(payload);
                         } else {
-                          await ref
-                              .doc(lessonId)
-                              .set(payload, SetOptions(merge: true));
+                          await ref.doc(lessonId).set(payload, SetOptions(merge: true));
                         }
-
                         if (context.mounted) Navigator.pop(context);
                       },
-                child: Text(lessonId == null ? 'Ajouter' : 'Enregistrer'),
+                child: Text(
+                    lessonId == null ? (en ? 'Add' : 'Ajouter') : (en ? 'Save' : 'Enregistrer')),
               ),
             ],
           );

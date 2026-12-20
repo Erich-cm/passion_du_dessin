@@ -9,11 +9,11 @@ class LeaderboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser;
-
     return ValueListenableBuilder<String>(
       valueListenable: ThemeService.language,
       builder: (context, lang, _) {
         final en = lang == 'en';
+        final isDark = Theme.of(context).brightness == Brightness.dark;
 
         return Scaffold(
           appBar: AppBar(
@@ -29,19 +29,18 @@ class LeaderboardPage extends StatelessWidget {
               }
               if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                 return Center(
-                  child: Text(
-                    en ? 'No users yet.' : 'Aucun utilisateur pour le moment.',
-                  ),
+                  child: Text(en ? 'No users yet.' : 'Aucun utilisateur pour le moment.'),
                 );
               }
-
               final users = snapshot.data!.docs.map((d) {
                 final data = d.data() as Map<String, dynamic>;
                 final email = data['email'] as String? ?? '';
                 final nom = (data['nom'] as String?)?.trim();
                 final display = (nom != null && nom.isNotEmpty)
                     ? nom
-                    : (email.isNotEmpty ? email.split('@').first : 'Étudiant');
+                    : (email.isNotEmpty
+                        ? email.split('@').first
+                        : (en ? 'Student' : 'Étudiant'));
                 return {
                   'uid': d.id,
                   'nom': display,
@@ -70,7 +69,6 @@ class LeaderboardPage extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  // Bandeau "Mon rang"
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -83,18 +81,15 @@ class LeaderboardPage extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.emoji_events,
-                            color: Colors.white, size: 40),
+                        const Icon(Icons.emoji_events, color: Colors.white, size: 40),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                en ? 'Your rank' : 'Votre rang',
-                                style: const TextStyle(
-                                    color: Colors.white70, fontSize: 13),
-                              ),
+                              Text(en ? 'Your rank' : 'Votre rang',
+                                  style: const TextStyle(
+                                      color: Colors.white70, fontSize: 13)),
                               Text(
                                 myRank != null
                                     ? '#$myRank ${en ? "of" : "sur"} ${users.length}'
@@ -110,22 +105,16 @@ class LeaderboardPage extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Icon(Icons.star,
-                                color: Colors.white, size: 20),
-                            Text(
-                              '$myXp XP',
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold),
-                            ),
+                            const Icon(Icons.star, color: Colors.white, size: 20),
+                            Text('$myXp XP',
+                                style: const TextStyle(
+                                    color: Colors.white, fontWeight: FontWeight.bold)),
                           ],
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 20),
-
-                  // Podium (top 3)
                   if (top3.isNotEmpty)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -139,21 +128,18 @@ class LeaderboardPage extends StatelessWidget {
                       ],
                     ),
                   const SizedBox(height: 20),
-
-                  // Reste du classement
                   ...List.generate(rest.length, (i) {
                     final rank = i + 4;
                     final u = rest[i];
                     final isMe = u['uid'] == currentUser?.uid;
-                    return _rowItem(context, rank, u, isMe, en);
+                    return _rowItem(context, rank, u, isMe, en, isDark);
                   }),
-
                   if (users.length <= 3) ...[
                     const SizedBox(height: 10),
                     Center(
                       child: Text(
                         en
-                            ? 'Only ${users.length} participants so far.'
+                            ? 'Only ${users.length} participant(s) so far.'
                             : 'Seulement ${users.length} participant(s) pour le moment.',
                         style: const TextStyle(color: Colors.grey),
                       ),
@@ -168,21 +154,19 @@ class LeaderboardPage extends StatelessWidget {
     );
   }
 
-  Widget _podiumItem(
-      Map<String, dynamic> u, int rank, double height, bool en) {
+  Widget _podiumItem(Map<String, dynamic> u, int rank, double height, bool en) {
     const colors = {
       1: Color(0xFFFFD700),
       2: Color(0xFFC0C0C0),
       3: Color(0xFFCD7F32),
     };
     final medal = rank == 1 ? '🥇' : (rank == 2 ? '🥈' : '🥉');
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         CircleAvatar(
           radius: 26,
-          backgroundColor: colors[rank]!.withValues(alpha: 0.25),
+          backgroundColor: colors[rank]!.withOpacity(0.25),
           child: Text(
             (u['nom'] as String).substring(0, 1).toUpperCase(),
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
@@ -196,8 +180,7 @@ class LeaderboardPage extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
         ),
         const SizedBox(height: 2),
-        Text('${u['xp']} XP',
-            style: const TextStyle(color: Colors.grey, fontSize: 12)),
+        Text('${u['xp']} XP', style: const TextStyle(color: Colors.grey, fontSize: 12)),
         const SizedBox(height: 6),
         Container(
           height: height,
@@ -217,20 +200,19 @@ class LeaderboardPage extends StatelessWidget {
     );
   }
 
-  Widget _rowItem(
-      BuildContext context, int rank, Map<String, dynamic> u, bool isMe, bool en) {
+  Widget _rowItem(BuildContext context, int rank, Map<String, dynamic> u,
+      bool isMe, bool en, bool isDark) {
     return Card(
       elevation: 0,
       color: isMe
-    ? (Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF005A9C).withOpacity(0.3)
-        : const Color(0xFFE3F2FD))
-    : Theme.of(context).cardColor,
+          ? (isDark
+              ? const Color(0xFF005A9C).withOpacity(0.3)
+              : const Color(0xFFE3F2FD))
+          : Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor:
-              isMe ? const Color(0xFF005A9C) : Colors.grey.shade300,
+          backgroundColor: isMe ? const Color(0xFF005A9C) : Colors.grey.shade300,
           child: Text(
             '#$rank',
             style: TextStyle(
@@ -240,13 +222,9 @@ class LeaderboardPage extends StatelessWidget {
             ),
           ),
         ),
-        title: Text(
-          u['nom'] as String,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          '${u['xp']} XP · ${u['badges']} ${en ? "badges" : "badges"}',
-        ),
+        title: Text(u['nom'] as String,
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('${u['xp']} XP · ${u['badges']} ${en ? "badges" : "badges"}'),
         trailing: isMe
             ? const Chip(
                 label: Text('Moi', style: TextStyle(fontSize: 11)),
