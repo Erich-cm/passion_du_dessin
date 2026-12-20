@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import '../services/theme_service.dart';
+import '../services/role_service.dart';
 
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key});
@@ -19,7 +20,6 @@ class CommunityPage extends StatefulWidget {
 class _CommunityPageState extends State<CommunityPage> {
   static const String cloudName = 'h4jkb7ro';
   static const String uploadPreset = 'passion_dessin_preset';
-  static const String teacherEmail = 'erichnegou@gmail.com';
 
   final _titleController = TextEditingController();
   final _messageController = TextEditingController();
@@ -143,11 +143,16 @@ class _CommunityPageState extends State<CommunityPage> {
   Future<void> _toggleLike(String postId, List<String> likes) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    final ref = FirebaseFirestore.instance.collection('community_posts').doc(postId);
+    final ref =
+        FirebaseFirestore.instance.collection('community_posts').doc(postId);
     if (likes.contains(uid)) {
-      await ref.update({'likes': FieldValue.arrayRemove([uid])});
+      await ref.update({
+        'likes': FieldValue.arrayRemove([uid])
+      });
     } else {
-      await ref.update({'likes': FieldValue.arrayUnion([uid])});
+      await ref.update({
+        'likes': FieldValue.arrayUnion([uid])
+      });
     }
   }
 
@@ -317,196 +322,208 @@ class _CommunityPageState extends State<CommunityPage> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    final isTeacher = user?.email == teacherEmail;
 
     return ValueListenableBuilder<String>(
       valueListenable: ThemeService.language,
       builder: (context, lang, _) {
-        final en = lang == 'en';
+        return ValueListenableBuilder<String>(
+          valueListenable: RoleService.role,
+          builder: (context, role, __) {
+            final en = lang == 'en';
+            final isTeacher = RoleService.isTeacher;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(en ? 'Community' : 'Communauté'),
-            backgroundColor: const Color(0xFF005A9C),
-            foregroundColor: Colors.white,
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: const Color(0xFFFF6B00),
-            foregroundColor: Colors.white,
-            icon: const Icon(Icons.add_photo_alternate),
-            label: Text(en ? 'Publish' : 'Publier'),
-            onPressed: _openCreateSheet,
-          ),
-          body: StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('community_posts')
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.groups, size: 80, color: Colors.grey),
-                        const SizedBox(height: 12),
-                        Text(
-                          en
-                              ? 'No posts yet. Be the first to share!'
-                              : 'Aucune publication. Sois le premier à partager !',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.grey),
+            return Scaffold(
+              appBar: AppBar(
+                title: Text(en ? 'Community' : 'Communauté'),
+                backgroundColor: const Color(0xFF005A9C),
+                foregroundColor: Colors.white,
+              ),
+              floatingActionButton: FloatingActionButton.extended(
+                backgroundColor: const Color(0xFFFF6B00),
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.add_photo_alternate),
+                label: Text(en ? 'Publish' : 'Publier'),
+                onPressed: _openCreateSheet,
+              ),
+              body: StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('community_posts')
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.groups,
+                                size: 80, color: Colors.grey),
+                            const SizedBox(height: 12),
+                            Text(
+                              en
+                                  ? 'No posts yet. Be the first to share!'
+                                  : 'Aucune publication. Sois le premier à partager !',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              }
+                      ),
+                    );
+                  }
 
-              final docs = snapshot.data!.docs.toList()
-                ..sort((a, b) {
-                  final da =
-                      (a.data() as Map<String, dynamic>)['date'] as Timestamp?;
-                  final db =
-                      (b.data() as Map<String, dynamic>)['date'] as Timestamp?;
-                  if (da == null || db == null) return 0;
-                  return db.compareTo(da);
-                });
+                  final docs = snapshot.data!.docs.toList()
+                    ..sort((a, b) {
+                      final da = (a.data()
+                          as Map<String, dynamic>)['date'] as Timestamp?;
+                      final db = (b.data()
+                          as Map<String, dynamic>)['date'] as Timestamp?;
+                      if (da == null || db == null) return 0;
+                      return db.compareTo(da);
+                    });
 
-              return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-                itemCount: docs.length,
-                itemBuilder: (context, index) {
-                  final doc = docs[index];
-                  final data = doc.data() as Map<String, dynamic>;
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                    itemCount: docs.length,
+                    itemBuilder: (context, index) {
+                      final doc = docs[index];
+                      final data = doc.data() as Map<String, dynamic>;
 
-                  final String author = data['userName'] ??
-                      data['userEmail']?.split('@').first ??
-                      'Étudiant';
-                  final String title = data['title'] ?? 'Publication';
-                  final String message = data['message'] ?? '';
-                  final String fileUrl = data['fileUrl'] ?? '';
-                  final String fileType = data['fileType'] ?? 'image';
-                  final List<String> likes =
-                      List<String>.from(data['likes'] ?? []);
-                  final bool liked = user != null && likes.contains(user.uid);
-                  final bool canDelete =
-                      isTeacher || (user != null && data['userId'] == user.uid);
+                      final String author = data['userName'] ??
+                          data['userEmail']?.split('@').first ??
+                          'Étudiant';
+                      final String title = data['title'] ?? 'Publication';
+                      final String message = data['message'] ?? '';
+                      final String fileUrl = data['fileUrl'] ?? '';
+                      final String fileType = data['fileType'] ?? 'image';
+                      final List<String> likes =
+                          List<String>.from(data['likes'] ?? []);
+                      final bool liked =
+                          user != null && likes.contains(user.uid);
+                      final bool canDelete = isTeacher ||
+                          (user != null && data['userId'] == user.uid);
 
-                  return Card(
-                    elevation: 2,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                      return Card(
+                        elevation: 2,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CircleAvatar(
-                                backgroundColor: const Color(0xFF005A9C),
-                                child: Text(
-                                  author.substring(0, 1).toUpperCase(),
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(author,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold)),
-                                    Text(
-                                      _formatDate(data['date']),
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: const Color(0xFF005A9C),
+                                    child: Text(
+                                      author.substring(0, 1).toUpperCase(),
                                       style: const TextStyle(
-                                          fontSize: 11, color: Colors.grey),
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(author,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.bold)),
+                                        Text(
+                                          _formatDate(data['date']),
+                                          style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.grey),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (canDelete)
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline,
+                                          color: Colors.red),
+                                      onPressed: () => _deletePost(doc.id),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(title,
+                                  style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold)),
+                              if (message.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(message),
+                              ],
+                              const SizedBox(height: 10),
+                              if (fileUrl.isNotEmpty && fileType == 'image')
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.network(
+                                    fileUrl,
+                                    fit: BoxFit.contain,
+                                    height: 220,
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                ),
+                              if (fileUrl.isNotEmpty && fileType == 'pdf')
+                                Row(
+                                  children: [
+                                    const Icon(Icons.picture_as_pdf,
+                                        color: Colors.blueAccent),
+                                    const SizedBox(width: 6),
+                                    const Expanded(
+                                      child: Text(
+                                        'Document PDF partagé',
+                                        style: TextStyle(
+                                            fontStyle: FontStyle.italic),
+                                      ),
+                                    ),
+                                    TextButton.icon(
+                                      icon: const Icon(Icons.open_in_new,
+                                          size: 16),
+                                      label: const Text('Voir'),
+                                      onPressed: () =>
+                                          _openPdf(context, fileUrl),
                                     ),
                                   ],
                                 ),
-                              ),
-                              if (canDelete)
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline,
-                                      color: Colors.red),
-                                  onPressed: () => _deletePost(doc.id),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(title,
-                              style: const TextStyle(
-                                  fontSize: 17, fontWeight: FontWeight.bold)),
-                          if (message.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(message),
-                          ],
-                          const SizedBox(height: 10),
-                          if (fileUrl.isNotEmpty && fileType == 'image')
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.network(
-                                fileUrl,
-                                fit: BoxFit.contain,
-                                height: 220,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                              ),
-                            ),
-                          if (fileUrl.isNotEmpty && fileType == 'pdf')
-                            Row(
-                              children: [
-                                const Icon(Icons.picture_as_pdf,
-                                    color: Colors.blueAccent),
-                                const SizedBox(width: 6),
-                                const Expanded(
-                                  child: Text(
-                                    'Document PDF partagé',
-                                    style:
-                                        TextStyle(fontStyle: FontStyle.italic),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      liked
+                                          ? Icons.favorite
+                                          : Icons.favorite_border,
+                                      color: liked ? Colors.red : Colors.grey,
+                                    ),
+                                    onPressed: () => _toggleLike(doc.id, likes),
                                   ),
-                                ),
-                                TextButton.icon(
-                                  icon: const Icon(Icons.open_in_new, size: 16),
-                                  label: const Text('Voir'),
-                                  onPressed: () => _openPdf(context, fileUrl),
-                                ),
-                              ],
-                            ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              IconButton(
-                                icon: Icon(
-                                  liked
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
-                                  color: liked ? Colors.red : Colors.grey,
-                                ),
-                                onPressed: () => _toggleLike(doc.id, likes),
+                                  Text('${likes.length}'),
+                                ],
                               ),
-                              Text('${likes.length}'),
+                              _CommentsSection(postId: doc.id),
                             ],
                           ),
-                          _CommentsSection(postId: doc.id),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    },
                   );
                 },
-              );
-            },
-          ),
+              ),
+            );
+          },
         );
       },
     );
@@ -527,8 +544,6 @@ class _CommentsSection extends StatefulWidget {
 class _CommentsSectionState extends State<_CommentsSection> {
   final _controller = TextEditingController();
   bool _sending = false;
-
-  static const String teacherEmail = 'erichnegou@gmail.com';
 
   @override
   void dispose() {
@@ -597,126 +612,133 @@ class _CommentsSectionState extends State<_CommentsSection> {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     final uid = user?.uid;
-    final isTeacher = user?.email == teacherEmail;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Divider(),
-        const SizedBox(height: 4),
-        StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('community_posts')
-              .doc(widget.postId)
-              .collection('comments')
-              .orderBy('date')
-              .snapshots(),
-          builder: (context, snapshot) {
-            final docs = snapshot.data?.docs ?? [];
-            if (docs.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  'Aucun commentaire pour le moment.',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
-                ),
-              );
-            }
-            return Column(
-              children: docs.map((d) {
-                final data = d.data() as Map<String, dynamic>;
-                final bool canDelete =
-                    isTeacher || (uid != null && data['userId'] == uid);
-                final String nom = data['userName'] ?? 'Étudiant';
-                final String text = data['text'] ?? '';
-                final String dateStr = _formatDate(data['date']);
+    return ValueListenableBuilder<String>(
+      valueListenable: RoleService.role,
+      builder: (context, role, _) {
+        final isTeacher = RoleService.isTeacher;
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                        radius: 14,
-                        backgroundColor: const Color(0xFF005A9C),
-                        child: Text(
-                          nom.substring(0, 1).toUpperCase(),
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 12),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Divider(),
+            const SizedBox(height: 4),
+            StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('community_posts')
+                  .doc(widget.postId)
+                  .collection('comments')
+                  .orderBy('date')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                final docs = snapshot.data?.docs ?? [];
+                if (docs.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      'Aucun commentaire pour le moment.',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  );
+                }
+                return Column(
+                  children: docs.map((d) {
+                    final data = d.data() as Map<String, dynamic>;
+                    final bool canDelete =
+                        isTeacher || (uid != null && data['userId'] == uid);
+                    final String nom = data['userName'] ?? 'Étudiant';
+                    final String text = data['text'] ?? '';
+                    final String dateStr = _formatDate(data['date']);
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CircleAvatar(
+                            radius: 14,
+                            backgroundColor: const Color(0xFF005A9C),
+                            child: Text(
+                              nom.substring(0, 1).toUpperCase(),
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 12),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  nom,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13),
+                                Row(
+                                  children: [
+                                    Text(
+                                      nom,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    if (dateStr.isNotEmpty)
+                                      Text(
+                                        dateStr,
+                                        style: const TextStyle(
+                                            fontSize: 11, color: Colors.grey),
+                                      ),
+                                  ],
                                 ),
-                                const SizedBox(width: 6),
-                                if (dateStr.isNotEmpty)
-                                  Text(
-                                    dateStr,
-                                    style: const TextStyle(
-                                        fontSize: 11, color: Colors.grey),
-                                  ),
+                                const SizedBox(height: 2),
+                                Text(text,
+                                    style: const TextStyle(fontSize: 13)),
                               ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(text, style: const TextStyle(fontSize: 13)),
-                          ],
-                        ),
+                          ),
+                          if (canDelete)
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(Icons.delete_outline,
+                                  size: 18, color: Colors.red),
+                              onPressed: () => d.reference.delete(),
+                            ),
+                        ],
                       ),
-                      if (canDelete)
-                        IconButton(
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          icon: const Icon(Icons.delete_outline,
-                              size: 18, color: Colors.red),
-                          onPressed: () => d.reference.delete(),
-                        ),
-                    ],
-                  ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
-            );
-          },
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                decoration: const InputDecoration(
-                  hintText: 'Écrire un commentaire...',
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(),
-                ),
-                onSubmitted: (_) => _send(),
-              ),
+              },
             ),
-            const SizedBox(width: 6),
-            IconButton(
-              icon: _sending
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send, color: Color(0xFFFF6B00)),
-              onPressed: _sending ? null : _send,
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    decoration: const InputDecoration(
+                      hintText: 'Écrire un commentaire...',
+                      isDense: true,
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => _send(),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                IconButton(
+                  icon: _sending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.send, color: Color(0xFFFF6B00)),
+                  onPressed: _sending ? null : _send,
+                ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }

@@ -2,60 +2,67 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
+import '../services/role_service.dart';
 import 'admin_quiz_questions_page.dart';
 
 class AdminPanelPage extends StatelessWidget {
   const AdminPanelPage({super.key});
 
-  static const teacherEmail = 'erichnegou@gmail.com';
-
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user?.email != teacherEmail) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Accès refusé')),
-        body: const Center(child: Text('Réservé au formateur.')),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Gestion des cours'),
-        backgroundColor: const Color(0xFF005A9C),
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: 'Nouveau cours',
-            onPressed: () => _openCourseForm(context),
-          ),
-        ],
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('courses').snapshots(),
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snap.hasData || snap.data!.docs.isEmpty) {
-            return const Center(child: Text('Aucun cours.'));
-          }
-          final courses = snap.data!.docs;
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: courses.length,
-            itemBuilder: (context, i) {
-              final doc = courses[i];
-              final data = doc.data() as Map<String, dynamic>;
-              return _CourseTile(courseId: doc.id, data: data);
-            },
+    return ValueListenableBuilder<String>(
+      valueListenable: RoleService.role,
+      builder: (context, role, _) {
+        if (role != 'teacher' && role != 'admin') {
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('Accès refusé'),
+              backgroundColor: const Color(0xFF005A9C),
+              foregroundColor: Colors.white,
+            ),
+            body: const Center(child: Text('Réservé au formateur.')),
           );
-        },
-      ),
+        }
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Gestion des cours'),
+            backgroundColor: const Color(0xFF005A9C),
+            foregroundColor: Colors.white,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.add),
+                tooltip: 'Nouveau cours',
+                onPressed: () => _openCourseForm(context),
+              ),
+            ],
+          ),
+          body: StreamBuilder<QuerySnapshot>(
+            stream:
+                FirebaseFirestore.instance.collection('courses').snapshots(),
+            builder: (context, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (!snap.hasData || snap.data!.docs.isEmpty) {
+                return const Center(child: Text('Aucun cours.'));
+              }
+              final courses = snap.data!.docs;
+              return ListView.builder(
+                padding: const EdgeInsets.all(12),
+                itemCount: courses.length,
+                itemBuilder: (context, i) {
+                  final doc = courses[i];
+                  final data = doc.data() as Map<String, dynamic>;
+                  return _CourseTile(courseId: doc.id, data: data);
+                },
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -146,8 +153,7 @@ class _CourseTileState extends State<_CourseTile> {
             title: Text(titre,
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: desc.isEmpty ? null : Text(desc),
-            trailing:
-                Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+            trailing: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
             onTap: () => setState(() => _expanded = !_expanded),
           ),
           if (_expanded)
@@ -193,7 +199,6 @@ class _CourseTileState extends State<_CourseTile> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                // 🎯 Nouveau bouton QCM (affiché seulement pour les leçons de type quiz)
                                 if (type == 'quiz')
                                   IconButton(
                                     icon: const Icon(Icons.quiz, size: 18),
@@ -206,8 +211,7 @@ class _CourseTileState extends State<_CourseTile> {
                                               AdminQuizQuestionsPage(
                                             courseId: widget.courseId,
                                             lessonId: d.id,
-                                            lessonTitle:
-                                                data['titre'] ?? 'QCM',
+                                            lessonTitle: data['titre'] ?? 'QCM',
                                           ),
                                         ),
                                       );
@@ -289,9 +293,15 @@ class _CourseTileState extends State<_CourseTile> {
             final result = await FilePicker.platform.pickFiles(
               type: FileType.custom,
               allowedExtensions: [
-                'jpg', 'jpeg', 'png', 'gif',
+                'jpg',
+                'jpeg',
+                'png',
+                'gif',
                 'pdf',
-                'mp4', 'mov', 'webm', 'mkv'
+                'mp4',
+                'mov',
+                'webm',
+                'mkv'
               ],
               withData: true,
             );
@@ -311,9 +321,8 @@ class _CourseTileState extends State<_CourseTile> {
                 file.bytes!,
                 filename: file.name,
               ));
-              final streamed = await req
-                  .send()
-                  .timeout(const Duration(seconds: 180));
+              final streamed =
+                  await req.send().timeout(const Duration(seconds: 180));
               final resp = await http.Response.fromStream(streamed);
               if (resp.statusCode != 200) {
                 throw Exception('HTTP ${resp.statusCode}');
@@ -338,8 +347,8 @@ class _CourseTileState extends State<_CourseTile> {
               type == 'video' || type == 'pdf' || type == 'image';
 
           return AlertDialog(
-            title: Text(
-                lessonId == null ? 'Nouvelle leçon' : 'Modifier la leçon'),
+            title:
+                Text(lessonId == null ? 'Nouvelle leçon' : 'Modifier la leçon'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -387,8 +396,7 @@ class _CourseTileState extends State<_CourseTile> {
                           child: Text('Évaluation (QCM)')),
                     ],
                     onChanged: (v) => setS(() => categorie = v!),
-                    decoration:
-                        const InputDecoration(labelText: 'Catégorie'),
+                    decoration: const InputDecoration(labelText: 'Catégorie'),
                   ),
                   TextField(
                     controller: ordreCtrl,
@@ -404,8 +412,7 @@ class _CourseTileState extends State<_CourseTile> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.upload_file),
                       label: Text(uploading
@@ -444,8 +451,7 @@ class _CourseTileState extends State<_CourseTile> {
                       padding: EdgeInsets.only(top: 8.0),
                       child: Text(
                         'L\'étudiant enverra une image ou un PDF.',
-                        style:
-                            TextStyle(fontSize: 12, color: Colors.grey),
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ),
                   if (type == 'quiz')
@@ -453,8 +459,7 @@ class _CourseTileState extends State<_CourseTile> {
                       padding: EdgeInsets.only(top: 8.0),
                       child: Text(
                         'Après enregistrement, clique sur l\'icône QCM pour ajouter les questions.',
-                        style:
-                            TextStyle(fontSize: 12, color: Colors.grey),
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ),
                 ],
@@ -471,14 +476,13 @@ class _CourseTileState extends State<_CourseTile> {
                     : () async {
                         final titre = titreCtrl.text.trim();
                         if (titre.isEmpty) return;
-                        final ordre =
-                            int.tryParse(ordreCtrl.text.trim()) ?? 1;
+                        final ordre = int.tryParse(ordreCtrl.text.trim()) ?? 1;
                         final url = urlCtrl.text.trim();
                         if (needsMedia && url.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                                content: Text(
-                                    'Choisis un fichier ou colle une URL.')),
+                                content:
+                                    Text('Choisis un fichier ou colle une URL.')),
                           );
                           return;
                         }
