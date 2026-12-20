@@ -79,8 +79,10 @@ class MyBadgesPage extends StatelessWidget {
                 return Card(
                   elevation: has ? 2 : 0,
                   color: has
-                      ? const Color(0xFFFFF3E0)
-                      : Theme.of(context).cardColor,
+    ? (Theme.of(context).brightness == Brightness.dark
+        ? Colors.orange.withOpacity(0.15)
+        : const Color(0xFFFFF3E0))
+    : Theme.of(context).cardColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -93,7 +95,11 @@ class MyBadgesPage extends StatelessWidget {
                       badge.label,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: has ? Colors.black87 : Colors.grey,
+                       color: has
+    ? (Theme.of(context).brightness == Brightness.dark
+        ? Colors.white
+        : Colors.black87)
+    : Colors.grey,
                       ),
                     ),
                     subtitle: Text(

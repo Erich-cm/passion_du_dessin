@@ -34,7 +34,6 @@ class _QuizQuestion {
 class _QuizPageState extends State<QuizPage> {
   List<_QuizQuestion> _questions = [];
   bool _loading = true;
-
   int _currentIndex = 0;
   int? _selectedIndex;
   int _score = 0;
@@ -58,10 +57,9 @@ class _QuizPageState extends State<QuizPage> {
 
     final loaded = snap.docs.map((doc) {
       final data = doc.data();
-      final options = List<String>.from(data['options'] ?? []);
       return _QuizQuestion(
         question: data['question'] ?? '',
-        options: options,
+        options: List<String>.from(data['options'] ?? []),
         correctIndex: (data['correctIndex'] ?? 0) as int,
       );
     }).toList();
@@ -76,16 +74,12 @@ class _QuizPageState extends State<QuizPage> {
 
   void _selectOption(int index) {
     if (_selectedIndex != null) return;
-    setState(() {
-      _selectedIndex = index;
-    });
+    setState(() => _selectedIndex = index);
   }
 
   Future<void> _nextQuestion() async {
     final current = _questions[_currentIndex];
-    if (_selectedIndex == current.correctIndex) {
-      _score++;
-    }
+    if (_selectedIndex == current.correctIndex) _score++;
 
     if (_currentIndex < _questions.length - 1) {
       setState(() {
@@ -93,9 +87,7 @@ class _QuizPageState extends State<QuizPage> {
         _selectedIndex = null;
       });
     } else {
-      setState(() {
-        _isFinished = true;
-      });
+      setState(() => _isFinished = true);
       await _saveResult();
     }
   }
@@ -118,11 +110,8 @@ class _QuizPageState extends State<QuizPage> {
         'date': FieldValue.serverTimestamp(),
       });
 
-      // 🎯 Ajout XP selon le résultat
-      int xp = 5; // participation
-      if (reussi) {
-        xp = (_score == _questions.length) ? 50 : 20;
-      }
+      int xp = 5;
+      if (reussi) xp = (_score == _questions.length) ? 50 : 20;
       await XpService.addXp(xp);
     } catch (e) {
       if (mounted) {
@@ -163,6 +152,7 @@ class _QuizPageState extends State<QuizPage> {
   }
 
   Widget _buildQuestionScreen() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final question = _questions[_currentIndex];
     final double progress = (_currentIndex + 1) / _questions.length;
 
@@ -179,7 +169,7 @@ class _QuizPageState extends State<QuizPage> {
           const SizedBox(height: 8),
           LinearProgressIndicator(
             value: progress,
-            backgroundColor: Colors.grey[200],
+            backgroundColor: isDark ? Colors.grey.shade800 : Colors.grey[200],
             color: const Color(0xFFFF6B00),
             minHeight: 6,
           ),
@@ -192,20 +182,31 @@ class _QuizPageState extends State<QuizPage> {
           ...List.generate(question.options.length, (index) {
             final bool isSelected = _selectedIndex == index;
             final bool isCorrect = index == question.correctIndex;
+            final bool answered = _selectedIndex != null;
 
-            Color cardColor = Colors.white;
-            Color borderColor = Colors.grey.shade300;
+            Color cardColor = isDark ? Colors.grey[850]! : Colors.white;
+            Color borderColor = isDark ? Colors.grey.shade700 : Colors.grey.shade300;
+            Color textColor = isDark ? Colors.white : Colors.black87;
 
-            if (_selectedIndex != null) {
+            if (answered) {
               if (isSelected && isCorrect) {
-                cardColor = Colors.green.shade50;
+                cardColor = isDark
+                    ? Colors.green.withOpacity(0.25)
+                    : Colors.green.shade50;
                 borderColor = Colors.green;
+                textColor = isDark ? Colors.white : Colors.green[900]!;
               } else if (isSelected && !isCorrect) {
-                cardColor = Colors.red.shade50;
+                cardColor = isDark
+                    ? Colors.red.withOpacity(0.25)
+                    : Colors.red.shade50;
                 borderColor = Colors.red;
+                textColor = isDark ? Colors.white : Colors.red[900]!;
               } else if (!isSelected && isCorrect) {
-                cardColor = Colors.green.shade50.withOpacity(0.5);
-                borderColor = Colors.green.shade300;
+                cardColor = isDark
+                    ? Colors.green.withOpacity(0.12)
+                    : Colors.green.shade50.withOpacity(0.5);
+                borderColor = isDark ? Colors.green.shade400 : Colors.green.shade300;
+                textColor = isDark ? Colors.white : Colors.green[900]!;
               }
             }
 
@@ -225,12 +226,17 @@ class _QuizPageState extends State<QuizPage> {
                     children: [
                       Text(
                         '${String.fromCharCode(65 + index)}. ',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                          color: textColor,
+                        ),
                       ),
                       Expanded(
-                        child: Text(question.options[index],
-                            style: const TextStyle(fontSize: 16)),
+                        child: Text(
+                          question.options[index],
+                          style: TextStyle(fontSize: 16, color: textColor),
+                        ),
                       ),
                       if (isSelected)
                         Icon(

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../navigation/navigation_page.dart';
 import '../../services/theme_service.dart';
+import '../../services/role_service.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -30,6 +31,7 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       await ThemeService.loadFromFirestore();
+      await RoleService.initialize();
 
       if (mounted) {
         Navigator.pop(context);
@@ -61,7 +63,6 @@ class _LoginPageState extends State<LoginPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // --- LOGO 3D : ENGRENAGE + COMPAS ---
               Stack(
                 alignment: Alignment.center,
                 children: [
@@ -91,8 +92,6 @@ class _LoginPageState extends State<LoginPage> {
                 ],
               ),
               const SizedBox(height: 24),
-
-              // --- TITRE ---
               Text(
                 'Passion du Dessin',
                 textAlign: TextAlign.center,
@@ -110,8 +109,6 @@ class _LoginPageState extends State<LoginPage> {
                 style: TextStyle(color: Colors.grey, fontSize: 16),
               ),
               const SizedBox(height: 40),
-
-              // Champ Email
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -124,8 +121,6 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // Champ Mot de passe
               TextField(
                 controller: _passwordController,
                 obscureText: true,
@@ -138,8 +133,6 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 24),
-
-              // Bouton Se connecter
               ElevatedButton(
                 onPressed: _login,
                 style: ElevatedButton.styleFrom(
@@ -159,15 +152,11 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // Bouton S'inscrire
               TextButton(
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const RegisterPage(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const RegisterPage()),
                   );
                 },
                 child: Text(

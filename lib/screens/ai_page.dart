@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../config/secrets.dart';
 
-
 class AiPage extends StatefulWidget {
   const AiPage({super.key});
 
@@ -15,8 +14,7 @@ class _AiPageState extends State<AiPage> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  // ⚠️ TA CLÉ GEMINI (à régénérer après les tests)
- static const String _apiKey = Secrets.geminiApiKey;
+  static const String _apiKey = Secrets.geminiApiKey;
   static const String _model = 'gemini-3.8-flash';
 
   final List<Map<String, String>> _messages = [
@@ -108,12 +106,7 @@ class _AiPageState extends State<AiPage> {
       ]
     });
 
-    final models = [
-  _model,
-  'gemini-3.5-flash-lite',
-  'gemini-2.5-flash',
-  'gemini-flash-latest',
-];
+    final models = [_model, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest'];
     String lastError = '';
 
     for (final m in models) {
@@ -148,125 +141,50 @@ class _AiPageState extends State<AiPage> {
         lastError = 'Modèle $m → $e';
       }
     }
-
     throw Exception(lastError);
   }
 
   String _getLocalAnswer(String question) {
     final q = _normalize(question);
-
-    if (q.contains('plus de detail') || q == 'et ensuite' || q == 'ensuite') {
-      if (_lastTopic == 'cercle') {
-        return 'Pour un cercle : commande CIRCLE (ou C) → clic sur le centre → tape le rayon → Entrée.';
-      }
-      if (_lastTopic == 'calque') {
-        return 'Pour créer un calque : commande LAYER (LA) → bouton « Nouveau » → donne un nom → choisis couleur, type de ligne et épaisseur.';
-      }
-      if (_lastTopic == 'extension') {
-        return 'AutoCAD travaille en .dwg. Pour échanger avec un autre logiciel, exporte en .dxf ou .step.';
-      }
-      if (_lastTopic == 'exercice') {
-        return 'Onglet Exercices → choisis l\'énoncé → « Choisir une image ou un PDF » → « Soumettre mon rendu ».';
-      }
-      return 'Peux-tu préciser ta question ?';
-    }
-
-    if (q.contains('interface') || q.contains('ecran') || q.contains('ruban') || q.contains('ligne de commande')) {
-      _lastTopic = 'interface';
-      return 'L\'interface d\'AutoCAD comprend : le ruban, la zone de dessin, la ligne de commande en bas, la barre d\'état et le navigateur de vues.';
-    }
-
-    if (q.contains('bonjour') || q.contains('salut') || q.contains('hello')) {
-      _lastTopic = '';
-      return 'Bonjour ! 👋 Pose-moi une question sur AutoCAD, SolidWorks, la CAO, la lecture de plans, les QCM ou les exercices.';
-    }
-
     if (q.contains('extension') || q.contains('format') || q.contains('dwg')) {
-      _lastTopic = 'extension';
-      if (q.contains('solidworks')) {
-        return 'Les formats SolidWorks sont : .sldprt (pièce), .sldasm (assemblage) et .slddrw (mise en plan).';
-      }
-      return 'Le format natif d\'AutoCAD est .dwg. Le .dxf sert aux échanges entre logiciels.';
+      return 'Le format natif d\'AutoCAD est .dwg.';
     }
-
     if (q.contains('cercle') || q.contains('circle')) {
-      _lastTopic = 'cercle';
-      return 'Dans AutoCAD, tape CIRCLE (ou C), clique pour définir le centre, puis saisis le rayon.';
+      return 'Dans AutoCAD, tape CIRCLE (ou C), clique pour le centre, puis saisis le rayon.';
     }
-
     if (q.contains('calque') || q.contains('layer')) {
-      _lastTopic = 'calque';
-      return 'Les calques (commande LAYER ou LA) organisent les objets par couleur, type de ligne et épaisseur.';
+      return 'Les calques (LAYER) organisent les objets par couleur, type de ligne et épaisseur.';
     }
-
-    if (q.contains('cotation') || q.contains('cote') || q.contains('dim')) {
-      _lastTopic = 'cotation';
-      return 'Utilise DIM (ou DIMLINEAR, DIMALIGNED, DIMDIAMETER) pour coter ta pièce.';
+    if (q.contains('qcm')) {
+      return 'Les QCM sont dans chaque cours (5 questions, 3/5 pour valider).';
     }
-
-    if (q.contains('qcm') || q.contains('quiz')) {
-      _lastTopic = 'quiz';
-      return 'Les QCM sont dans chaque cours (Débutant, Intermédiaire, Pro). 5 questions, 3 bonnes réponses minimum pour valider.';
-    }
-
     if (q.contains('exercice')) {
-      _lastTopic = 'exercice';
-      return 'Onglet Exercices → choisis un énoncé → envoie une image ou un PDF. Le formateur valide ensuite.';
+      return 'Onglet Exercices → choisis un énoncé → envoie une image ou un PDF.';
     }
-
-    if (q.contains('solidworks')) {
-      _lastTopic = 'solidworks';
-      return 'Dans SolidWorks : Esquisse 2D → contraintes et cotes → Boss-Extrude ou Revolve → Assemblage → Mise en plan.';
-    }
-
-    if (q.contains('cao') || q.contains('liaison') || q.contains('pivot')) {
-      _lastTopic = 'cao';
-      return 'En CAO : pivot = 1 rotation, glissière = 1 translation, rotule = 3 rotations, encastrement = 0 mouvement. Un solide libre a 6 degrés de liberté.';
-    }
-
-    return 'Bonne question ! Essaie par exemple : « Comment créer un calque ? », « Quelle est l\'extension d\'AutoCAD ? » ou « Comment soumettre un exercice ? ».';
+    return 'Bonne question ! Essaie : « Comment créer un calque ? » ou « Extension AutoCAD ? ».';
   }
 
-  // -------- Nettoyage Markdown léger --------
+  // -------- Nettoyage Markdown --------
   List<InlineSpan> _buildSpans(String text, TextStyle baseStyle) {
     final cleanedLines = text.split('\n').map((line) {
       var l = line;
-
-      // retire les séparateurs horizontaux
       if (l.trim() == '---' || l.trim() == '***') return '';
-
-      // retire les lignes de séparation de tableau Markdown
       if (l.trim().startsWith('|') && l.contains('---')) return '';
-
-      // titres ### / ## / #
       l = l.replaceFirst(RegExp(r'^\s*#{1,6}\s*'), '');
-
-      // puces : * , - , • -> •
       l = l.replaceFirst(RegExp(r'^\s*[\*\-]\s+'), '• ');
-
-      // retire les backticks
       l = l.replaceAll('`', '');
-
-      // retire les symboles $ (formules LaTeX simples)
       l = l.replaceAll('\$', '');
-
-      // remplace les barres de tableau par des points médians
       l = l.replaceAll('|', ' · ');
-
-      // retire les astérisques d'italique isolés
       l = l.replaceAll(RegExp(r'(?<!\*)\*(?!\*)'), '');
-
       return l;
     }).join('\n');
 
     final parts = cleanedLines.split('**');
     final spans = <InlineSpan>[];
-
     for (var i = 0; i < parts.length; i++) {
-      final chunk = parts[i];
-      if (chunk.isEmpty) continue;
+      if (parts[i].isEmpty) continue;
       spans.add(TextSpan(
-        text: chunk,
+        text: parts[i],
         style: i.isOdd
             ? baseStyle.copyWith(fontWeight: FontWeight.bold)
             : baseStyle,
@@ -276,17 +194,14 @@ class _AiPageState extends State<AiPage> {
   }
 
   Widget _formatMessage(String text, {required bool isUser}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final baseStyle = TextStyle(
-      color: isUser ? Colors.white : Colors.black87,
+      color: isUser ? Colors.white : (isDark ? Colors.white : Colors.black87),
       fontSize: 15,
       height: 1.35,
     );
-
     return RichText(
-      text: TextSpan(
-        style: baseStyle,
-        children: _buildSpans(text, baseStyle),
-      ),
+      text: TextSpan(style: baseStyle, children: _buildSpans(text, baseStyle)),
     );
   }
 
@@ -311,6 +226,10 @@ class _AiPageState extends State<AiPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final assistantBubble = isDark ? Colors.grey[800] : Colors.grey[100];
+
     return Column(
       children: [
         Expanded(
@@ -321,7 +240,6 @@ class _AiPageState extends State<AiPage> {
             itemBuilder: (context, index) {
               final msg = _messages[index];
               final isUser = msg['role'] == 'user';
-
               return Align(
                 alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(
@@ -329,7 +247,7 @@ class _AiPageState extends State<AiPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   constraints: const BoxConstraints(maxWidth: 520),
                   decoration: BoxDecoration(
-                    color: isUser ? const Color(0xFF005A9C) : Colors.grey[100],
+                    color: isUser ? const Color(0xFF005A9C) : assistantBubble,
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(14),
                       topRight: const Radius.circular(14),
@@ -362,8 +280,12 @@ class _AiPageState extends State<AiPage> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: Colors.grey.shade200)),
+            color: cardColor,
+            border: Border(
+              top: BorderSide(
+                color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              ),
+            ),
           ),
           child: SafeArea(
             top: false,

@@ -34,9 +34,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
       // 3. On sauvegarde le nom de l'utilisateur dans la base de données Firestore
       // (On le range dans une collection "users" avec son ID unique)
-      await FirebaseFirestore.instance.collection('users').doc(userCredential.user!.uid).set({
+            await FirebaseFirestore.instance.collection('users').doc(userCredential.user!.uid).set({
         'nom': _nameController.text.trim(),
         'email': _emailController.text.trim(),
+        'role': 'student', // 🔹 Nouveau
         'dateInscription': FieldValue.serverTimestamp(),
       });
 

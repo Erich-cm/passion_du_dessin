@@ -222,8 +222,10 @@ class LeaderboardPage extends StatelessWidget {
     return Card(
       elevation: 0,
       color: isMe
-          ? const Color(0xFFE3F2FD)
-          : Theme.of(context).cardColor,
+    ? (Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF005A9C).withOpacity(0.3)
+        : const Color(0xFFE3F2FD))
+    : Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: ListTile(
         leading: CircleAvatar(
